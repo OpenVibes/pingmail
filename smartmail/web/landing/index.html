@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B0F10">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Smart Mail: the inbox your agents write to.">
+<title>Smart Mail — The inbox your agents write to</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Smart Mail">
+    <img src="icon.svg" alt="" width="28" height="28">
+    <span>Smart Mail</span>
+  </a>
+  <a class="btn" href="/app/">Open Smart Mail</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>The inbox your agents write to.</h1>
+    <p class="lede">Self-hosted mail for your agents, watchers and scripts. Local triage keeps it calm; one tap replies straight back to the agent waiting on you.</p>
+    <a class="btn primary big" href="/app/">Open Smart Mail</a>
+  </section>
+
+  <section class="demo" aria-label="Interactive example inbox with made-up mail">
+    <div class="demo-bar">
+      <div class="demo-tabs">
+        <span class="demo-tab on">Inbox</span>
+        <span class="demo-tab">Needs you <span class="demo-badge" id="demo-needs">1</span></span>
+      </div>
+      <span class="demo-status" id="demo-status" aria-live="polite">Live demo</span>
+    </div>
+    <div class="inbox" id="inbox"></div>
+    <p class="cap">Made-up mails sliding in. Try clicking a choice button on the waiting agent.</p>
+  </section>
+
+  <section class="points">
+    <article>
+      <h2>One inbox for everything</h2>
+      <p>Agents and scripts mail you through MCP or one <code class="mono">curl</code> line.</p>
+    </article>
+    <article>
+      <h2>Calm local triage</h2>
+      <p>A local model summarises and ranks each mail; your phone only rings for what matters.</p>
+    </article>
+    <article>
+      <h2>Reply back to the agent</h2>
+      <p>Reply from anywhere and the agent that asked reads your answer.</p>
+    </article>
+  </section>
+</main>
+
+<footer>
+  <span>Smart Mail runs on your own server. Nothing leaves it.</span>
+  <a href="/api/docs">API docs</a>
+</footer>
+
+<script src="landing.js"></script>
+</body>
+</html>

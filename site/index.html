@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Mail — The inbox your agents write to.</title>
+  <meta name="description" content="A self-hosted inbox for everything on your server that needs you: AI agent questions with quick-reply choices, local Ollama triage, built-in watchers, MCP server, and native Android.">
+  <meta name="theme-color" content="#0B0F10">
+  <meta property="og:title" content="Smart Mail — The inbox your agents write to.">
+  <meta property="og:description" content="Agents ask, local AI triages, watchers alert, and your replies go straight back to the agent that asked. Tailnet-only, MIT licensed.">
+  <meta property="og:image" content="https://openvibes.github.io/smartmail/assets/shots/web-inbox.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <img src="assets/icon.svg" width="28" height="28" alt="">
+        <span>Smart Mail</span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#demo">Film</a>
+        <a href="#features">Features</a>
+        <a href="#screens">Screens</a>
+        <a href="#how">How it works</a>
+        <a href="#install">Install</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn small ghost" href="https://github.com/OpenVibes/smartmail" aria-label="Smart Mail on GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.13-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" aria-label="Introduction">
+      <canvas id="signal-canvas" aria-hidden="true"></canvas>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Open source · self-hosted · v0.1.0</span>
+          </div>
+          <h1>
+            The inbox your
+            <span class="swap-wrap"><span id="swap-word" class="grad">agents</span></span>
+            write to.
+          </h1>
+          <p class="lede">
+            An AI agent hits a decision, a cron job fails, or a watched page changes. Smart Mail collects it on your own server, triages it with a local model, and delivers your reply straight back to the agent that asked.
+          </p>
+          <div class="ctas">
+            <a class="btn primary" href="https://github.com/OpenVibes/smartmail/releases/latest/download/SmartMail-android.apk">Download Android APK</a>
+            <a class="btn secondary" href="#demo">Watch 62s film</a>
+            <a class="btn ghost" href="#install">Install a server →</a>
+          </div>
+        </div>
+
+        <div class="mock-wrap">
+          <div class="mock-window" id="live-mock">
+            <div class="mock-bar">
+              <div class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <span class="mono mock-url">http://100.64.0.1:8770/app/</span>
+              <span class="mock-sse mono"><b class="dot ok"></b>SSE live</span>
+            </div>
+            <div class="mock-body">
+              <div class="mock-item folded" id="mock-folded">
+                <div class="mock-item-top">
+                  <span class="prio urgent"><b class="dot"></b>Urgent</span>
+                  <span class="mock-sender">Uptime · Media server</span>
+                  <span class="fold-badge mono" id="fold-count">×6</span>
+                </div>
+                <div class="mock-subj">Media server is down</div>
+                <div class="mock-meta">
+                  <span class="dim">6 health failures folded into one mail</span>
+                  <button class="chip-btn mono" type="button" id="sim-alert">+ Alert</button>
+                </div>
+              </div>
+
+              <div class="mock-card" id="mock-ask">
+                <div class="mock-item-top">
+                  <span class="prio urgent"><b class="dot"></b>Urgent</span>
+                  <span class="mock-sender">Claude · notes-app</span>
+                  <span class="tag-pill mono" id="ask-state">Needs reply</span>
+                </div>
+                <div class="mock-subj">Need your OK to delete 3 old release builds</div>
+                <div class="mock-ai">
+                  <span class="mono ai-kicker">Summary · qwen2.5:3b</span>
+                  <span>Asks to delete 3 old release builds to free 2.4 GB on /srv/builds.</span>
+                </div>
+                <div class="mock-choices" id="mock-choices">
+                  <button class="choice-btn" type="button" data-choice="Delete them">Delete them</button>
+                  <button class="choice-btn" type="button" data-choice="Keep them">Keep them</button>
+                  <button class="choice-btn" type="button" data-choice="Keep latest only">Keep latest only</button>
+                </div>
+                <div class="mock-toast mono" id="mock-toast" hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Marquee -->
+    <section class="marquee-wrap" aria-label="Works with">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span>Claude Code</span><span>Codex</span><span>Gemini CLI</span><span>Streamable MCP</span><span>Ollama</span><span>Tailscale</span><span>WireGuard</span><span>FastAPI</span><span>SQLite FTS5</span><span>Docker Compose</span><span>Android</span><span>RSS &amp; Atom</span><span>GitHub Releases</span>
+        </div>
+        <div class="marquee-group" aria-hidden="true">
+          <span>Claude Code</span><span>Codex</span><span>Gemini CLI</span><span>Streamable MCP</span><span>Ollama</span><span>Tailscale</span><span>WireGuard</span><span>FastAPI</span><span>SQLite FTS5</span><span>Docker Compose</span><span>Android</span><span>RSS &amp; Atom</span><span>GitHub Releases</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="stats-section" aria-label="Key numbers">
+      <div class="container stats-grid">
+        <div class="stat">
+          <div class="stat-val mono"><span data-count="5">5</span></div>
+          <div class="stat-label">Built-in watcher types (RSS, page diff, HTTP, GitHub, heartbeat)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val mono"><span data-count="11">11</span></div>
+          <div class="stat-label">MCP tools across scoped send, read, and full smk_ keys</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val mono"><span data-count="3">3</span></div>
+          <div class="stat-label">Android notification channels (Urgent, Important, Quiet)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val mono"><span data-count="0">0</span></div>
+          <div class="stat-label">Bytes sent to any third-party cloud or analytics server</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Launch Film -->
+    <section class="section film-section" id="demo" aria-label="Launch film">
+      <div class="container">
+        <p class="kicker">Launch film</p>
+        <h2>Sixty seconds through the inbox.</h2>
+        <p class="section-lede">Music-only product demo built from a throwaway demo server and the native Android app.</p>
+        <div class="film-frame">
+          <video controls preload="metadata" playsinline poster="assets/SmartMail_demo_poster.jpg" width="1920" height="1080">
+            <source src="https://github.com/OpenVibes/smartmail/releases/latest/download/SmartMail_demo.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features" aria-label="Features">
+      <div class="container">
+        <p class="kicker">What you get</p>
+        <h2>Know when you're needed, and stay asleep when you aren't.</h2>
+        <p class="section-lede">No noisy Slack channels to wire up, no cloud push relays, and no staring at tmux panes waiting for a prompt.</p>
+
+        <div class="feature-grid">
+          <article class="fcard">
+            <div class="ficon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3>Agents ask, you tap to answer.</h3>
+            <p>Agents call <code>ask()</code> with optional quick-choice buttons and wait up to 120 s or poll <code>get_replies()</code> later. Your tap lands straight back in their session.</p>
+          </article>
+
+          <article class="fcard">
+            <div class="ficon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+            </div>
+            <h3>Triaged on your own GPU.</h3>
+            <p>A local Ollama model (<code>qwen2.5:3b</code>) writes one-line summaries, classifies priority and labels, and compiles a morning daily digest of unread normal and low mail.</p>
+          </article>
+
+          <article class="fcard">
+            <div class="ficon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
+            </div>
+            <h3>Dedupe folding and quiet hours.</h3>
+            <p>Repeated failures sharing a dedupe key fold into a single <code>×n</code> thread. During quiet hours, only urgent mail rings; everything else waits silently.</p>
+          </article>
+
+          <article class="fcard">
+            <div class="ficon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            </div>
+            <h3>Five built-in watchers.</h3>
+            <p>Monitor RSS/Atom feeds with regex filters, web page text diffs, HTTP health endpoints, GitHub releases, and cron job heartbeats without external scripts.</p>
+          </article>
+
+          <article class="fcard">
+            <div class="ficon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9l3 3-3 3M13 15h3"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+            </div>
+            <h3>Scoped MCP and plain HTTP.</h3>
+            <p>Streamable HTTP MCP at <code>/mcp</code> plus one-line <code>curl</code> sends. Give agents a <code>send</code>-scoped <code>smk_</code> key so they can mail you without reading your inbox.</p>
+          </article>
+
+          <article class="fcard">
+            <div class="ficon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+            </div>
+            <h3>Web app and native Android.</h3>
+            <p>Zero-build vanilla JS three-pane inbox with <code>⌘K</code> command palette, paired with a Kotlin/Compose Android app with inline notification reply actions.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screens -->
+    <section class="section" id="screens" aria-label="Screenshots">
+      <div class="container">
+        <p class="kicker">Screens</p>
+        <h2>Built for your desktop and your pocket.</h2>
+        <p class="section-lede">Every screenshot below comes from a throwaway <code>smartmail demo</code> server with made-up mail and watchers.</p>
+
+        <div class="tabs" role="tablist" aria-label="Screenshot views">
+          <button class="tab is-active" role="tab" aria-selected="true" data-shot="web-inbox.png" data-kind="web" data-cap="Three-pane web inbox showing Local Model summary, ×6 folded Uptime alert, and quick-choice agent reply buttons.">Web: Inbox</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="web-needs.png" data-kind="web" data-cap="Needs you view: agents and blockers waiting for your decision, with Cmd/Ctrl+Enter to send a reply.">Web: Needs you</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="web-watchers.png" data-kind="web" data-cap="Watchers screen managing RSS feeds, HTTP uptime, GitHub releases, and copyable heartbeat ping commands.">Web: Watchers</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="web-palette.png" data-kind="web" data-cap="Command palette (Ctrl K / Cmd K) to jump across views, labels, senders, watchers, or full-text search.">Web: Command palette</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="web-settings.png" data-kind="web" data-cap="Settings: account controls, quiet hours, 08:30 daily digest, scoped API keys, and MCP setup snippets.">Web: Settings</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="android-inbox.png" data-kind="phone" data-cap="Native Android inbox with priority chips, ×6 fold badges, and Needs you count.">Android: Inbox</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="android-detail.png" data-kind="phone" data-cap="Android mail detail with local model summary, links, and tap-to-answer quick choices.">Android: Detail</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="android-watchers.png" data-kind="phone" data-cap="Android Watchers tab with live status, toggle switches, and Run now triggers.">Android: Watchers</button>
+        </div>
+
+        <figure class="stage" id="shot-stage">
+          <div class="stage-frame is-web" id="stage-frame">
+            <img id="stage-img" src="assets/shots/web-inbox.png" width="2880" height="1800" loading="lazy" alt="Smart Mail web inbox showing three-pane layout, folded ×6 alert, local model summary, and quick-choice buttons">
+          </div>
+          <figcaption id="stage-cap">Three-pane web inbox showing Local Model summary, ×6 folded Uptime alert, and quick-choice agent reply buttons.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" id="how" aria-label="How it works">
+      <div class="container">
+        <p class="kicker">How it works</p>
+        <h2>Boring security, on purpose.</h2>
+        <p class="section-lede">One container with host networking talks to Ollama on localhost and stays inside your WireGuard mesh.</p>
+
+        <div class="wire-grid">
+          <div class="wire-node">
+            <span class="wire-tag mono">MCP · HTTP · WATCHERS</span>
+            <h3>Agents &amp; Jobs</h3>
+            <p>Coding agents, cron jobs, and webhooks post mail or wait for replies using scoped <code>smk_</code> keys.</p>
+          </div>
+          <div class="wire-line" aria-hidden="true"><span class="wire-pulse"></span></div>
+          <div class="wire-node">
+            <span class="wire-tag mono">:8770 · DOCKER + OLLAMA</span>
+            <h3>Smart Mail Server</h3>
+            <p>FastAPI + SQLite FTS5 stores mail and attachments, runs 5 watcher types, and triages with local Ollama.</p>
+          </div>
+          <div class="wire-line" aria-hidden="true"><span class="wire-pulse delay"></span></div>
+          <div class="wire-node">
+            <span class="wire-tag mono">TAILSCALE / WIREGUARD</span>
+            <h3>Web &amp; Android</h3>
+            <p>Live SSE stream updates your browser and phone notifications. Plain HTTP stays inside your tailnet.</p>
+          </div>
+        </div>
+
+        <div class="facts-row">
+          <div class="fact">
+            <h4>Scoped agent keys</h4>
+            <p>Agents get <code>send</code>-scoped <code>smk_</code> keys: they can mail you and read replies to their own threads, never your other mail.</p>
+          </div>
+          <div class="fact">
+            <h4>Hashed everywhere</h4>
+            <p>Passwords use scrypt (10+ characters). Session tokens (<code>sms_</code>) and API keys are stored only as SHA-256 hashes.</p>
+          </div>
+          <div class="fact">
+            <h4>Zero cloud</h4>
+            <p>No FCM/APNs push relay, no external telemetry, and no account on someone else's server. Everything lives in one Docker volume.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install -->
+    <section class="section" id="install" aria-label="Install">
+      <div class="container">
+        <p class="kicker">Install</p>
+        <h2>Up in three commands.</h2>
+        <p class="section-lede">Requires Docker with Compose v2 on a Linux host on your Tailscale or WireGuard network.</p>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-num mono">01</div>
+            <div class="step-body">
+              <h3>Clone the repository</h3>
+              <div class="code-box">
+                <code class="mono">git clone https://github.com/OpenVibes/smartmail.git &amp;&amp; cd smartmail/server</code>
+                <button class="copy-btn" type="button" data-copy="git clone https://github.com/OpenVibes/smartmail.git && cd smartmail/server">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-num mono">02</div>
+            <div class="step-body">
+              <h3>Start the server</h3>
+              <div class="code-box">
+                <code class="mono">cp .env.example .env &amp;&amp; docker compose up -d --build</code>
+                <button class="copy-btn" type="button" data-copy="cp .env.example .env && docker compose up -d --build">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-num mono">03</div>
+            <div class="step-body">
+              <h3>Open the inbox over Tailscale</h3>
+              <div class="code-box">
+                <code class="mono">http://&lt;your-server&gt;:8770/app/</code>
+                <button class="copy-btn" type="button" data-copy="http://<your-server>:8770/app/">Copy</button>
+              </div>
+              <p class="step-note">Want to try it locally first without Docker? Run <code>pip install -e . &amp;&amp; smartmail demo</code> and sign in with <code>demo@example.com</code> / <code>demo-password-1</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Band -->
+    <section class="closing" aria-label="Get Smart Mail">
+      <div class="container closing-inner">
+        <h2>Stop babysitting terminals.</h2>
+        <p>Let your agents work overnight, and answer only the moments that actually need you.</p>
+        <div class="ctas center">
+          <a class="btn dark" href="https://github.com/OpenVibes/smartmail/releases/latest/download/SmartMail-android.apk">Download Android APK</a>
+          <a class="btn dark-outline" href="https://github.com/OpenVibes/smartmail">Read the code on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container foot-inner">
+      <div class="brand">
+        <img src="assets/icon.svg" width="22" height="22" alt="">
+        <span>Smart Mail · MIT licensed · Part of OpenVibes</span>
+      </div>
+      <div class="foot-links">
+        <a href="https://github.com/OpenVibes/smartmail">GitHub</a>
+        <a href="https://github.com/OpenVibes/smartmail/releases/latest">Releases</a>
+        <a href="https://openvibes.github.io/server-project/">Server Project</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

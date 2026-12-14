@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart Mail mark: an envelope whose flap folds into a small reply notch, with a dot. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="5.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M64,40 L34,40 Q29,40 29,45 L29,69 Q29,74 34,74 L74,74 Q79,74 79,69 L79,54" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="5.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M31,43 L52,58 Q54,59.4 56,58 L66,50.5" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="5.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M58.5,50 L66,50.5 L65,58" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M78,32 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+</vector>
