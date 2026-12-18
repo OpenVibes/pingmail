@@ -20,6 +20,7 @@ sealed class Screen {
     data object Watchers : Screen()
     data object Settings : Screen()
     data object Senders : Screen()
+    data class Compose(val to: String = "") : Screen()
 }
 
 data class Toast(val text: String, val action: String = "", val run: () -> Unit = {})
@@ -48,6 +49,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var mails by mutableStateOf<List<Mail>>(emptyList())
     var counts by mutableStateOf(Counts())
     var labels by mutableStateOf<List<Label>>(emptyList())
+    var mailboxes by mutableStateOf<List<Mailbox>>(emptyList())
+    var activeMailbox by mutableStateOf("")       // set while activeView == "mailbox"
     var hasMore by mutableStateOf(false)
     var loadingMails by mutableStateOf(false)
     var loadingMore by mutableStateOf(false)
@@ -82,6 +85,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             stack += Screen.Inbox
             refreshInbox(silent = false)
             refreshLabels()
+            refreshMailboxes()
         } else {
             stack += Screen.SignIn()
         }
@@ -170,10 +174,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun enterInbox() {
         activeView = "inbox"
         activeLabel = ""
+        activeMailbox = ""
         searchQuery = ""
         goRoot(Screen.Inbox)
         refreshInbox(silent = false)
         refreshLabels()
+        refreshMailboxes()
     }
 
     fun signOut() {
@@ -193,6 +199,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         mails = emptyList()
         counts = Counts()
         labels = emptyList()
+        mailboxes = emptyList()
+        activeMailbox = ""
         threads.clear()
         watchers = emptyList()
         senders = emptyList()
@@ -206,13 +214,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun selectView(view: String) {
         activeView = view
         activeLabel = ""
+        activeMailbox = ""
         if (screen !is Screen.Inbox) goRoot(Screen.Inbox)
         refreshInbox(silent = false)
     }
 
     fun selectLabel(label: String) {
         activeLabel = if (activeLabel == label) "" else label
-        if (activeLabel.isNotEmpty() && activeView == "trash") activeView = "inbox"
+        if (activeLabel.isNotEmpty() && (activeView == "trash" || activeView == "mailbox")) {
+            activeView = "inbox"
+            activeMailbox = ""
+        }
         if (screen !is Screen.Inbox) goRoot(Screen.Inbox)
         refreshInbox(silent = false)
     }
@@ -228,10 +240,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (!silent) loadingMails = true
             mailsError = null
             try {
-                val res = api.mails(view = activeView, query = searchQuery, label = activeLabel, limit = PAGE_SIZE)
+                val res = api.mails(view = activeView, query = searchQuery, label = activeLabel, limit = PAGE_SIZE, mailbox = activeMailbox)
                 mails = res.mails
                 counts = res.counts
                 hasMore = res.mails.size >= PAGE_SIZE
+                // a mailbox was made or deleted somewhere
+                if (res.counts.mailboxes.keys != mailboxes.mapTo(HashSet()) { it.name }) refreshMailboxes()
             } catch (e: ApiException) {
                 mailsError = onApiError(e)
             } finally {
@@ -247,7 +261,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             loadingMore = true
             try {
-                val res = api.mails(view = activeView, query = searchQuery, label = activeLabel, before = last.id, limit = PAGE_SIZE)
+                val res = api.mails(view = activeView, query = searchQuery, label = activeLabel, before = last.id, limit = PAGE_SIZE, mailbox = activeMailbox)
                 val existing = mails.mapTo(HashSet()) { it.id }
                 val fresh = res.mails.filter { it.id !in existing }
                 mails = mails + fresh
@@ -265,6 +279,46 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val api = api() ?: return
         viewModelScope.launch {
             try { labels = api.labels() } catch (_: ApiException) { }
+        }
+    }
+
+    // ---------------------------------------------------------------- agent mailboxes
+
+    fun refreshMailboxes() {
+        val api = api() ?: return
+        viewModelScope.launch {
+            try { mailboxes = api.mailboxes() } catch (_: ApiException) { }
+        }
+    }
+
+    fun selectMailbox(name: String) {
+        activeView = "mailbox"
+        activeMailbox = name
+        activeLabel = ""
+        if (screen !is Screen.Inbox) goRoot(Screen.Inbox)
+        refreshInbox(silent = false)
+    }
+
+    fun mailboxTitle(name: String) = mailboxes.firstOrNull { it.name == name }?.display ?: name
+
+    fun hasMailbox(name: String?) = name != null && mailboxes.any { it.name == name }
+
+    fun compose(to: String = "") {
+        if (mailboxes.isEmpty()) refreshMailboxes()
+        open(Screen.Compose(to))
+    }
+
+    /** Sends a mail to an agent's mailbox; on success shows that mailbox. */
+    suspend fun sendTo(mailbox: String, subject: String, body: String, files: List<OutFile>): Boolean {
+        val api = api() ?: return false
+        return try {
+            api.writeTo(mailbox, subject, body, files = files)
+            say("Sent to ${mailboxTitle(mailbox)}")
+            selectMailbox(mailbox)
+            true
+        } catch (e: ApiException) {
+            say(onApiError(e))
+            false
         }
     }
 
@@ -288,6 +342,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     val read = api.read(id, true)
                     replaceMail(read)
                     Notify.cancel(getApplication(), id)
+                    refreshInbox(silent = true)
+                }
+                // a mailbox thread reads like a chat: opening it reads every agent answer in it
+                val unreadAnswers = if (markRead) unreadAgentMails(t) else emptyList()
+                if (unreadAnswers.isNotEmpty()) {
+                    api.bulk(unreadAnswers, "read")
+                    unreadAnswers.forEach { Notify.cancel(getApplication(), it) }
                     refreshInbox(silent = true)
                 }
             } catch (e: ApiException) {
@@ -476,14 +537,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun replyTo(mail: Mail, text: String? = null, choice: String? = null): Boolean {
         val api = api() ?: return false
+        val box = mail.mailbox?.takeIf { hasMailbox(it) }
         return try {
-            api.reply(mail.id, text = text, choice = choice)
+            // your own mail in a mailbox thread: add to the conversation through the mailbox
+            if (box != null && mail.from.kind == "user") api.writeTo(box, "", text.orEmpty(), threadId = mail.threadId)
+            else api.reply(mail.id, text = text, choice = choice)
             Notify.cancel(getApplication(), mail.id)
             val fresh = api.mail(mail.id)
             threads[mail.id] = fresh
             replaceMail(fresh.mail)
             refreshInbox(silent = true)
-            say(if (choice != null) "Answered: $choice" else "Reply sent")
+            say(if (choice != null) "Answered: $choice" else if (box != null) "Sent to ${mailboxTitle(box)}" else "Reply sent")
             true
         } catch (e: ApiException) {
             say(onApiError(e))
@@ -637,8 +701,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (!store.signedIn) return@launch
 
             if (!open.isNullOrBlank()) {
-                val parts = open.split(":", limit = 2)
-                when (parts[0]) {
+                val target = openTarget(open)
+                when (target.what) {
+                    "mailbox" -> if (target.arg.isNotEmpty()) { refreshMailboxes(); selectMailbox(target.arg) }
+                    "compose" -> { goRoot(Screen.Inbox); refreshMailboxes(); open(Screen.Compose(target.arg)) }
                     "inbox" -> selectView("inbox")
                     "needs" -> selectView("needs")
                     "starred" -> selectView("starred")
@@ -647,7 +713,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     "sent" -> selectView("sent")
                     "trash" -> selectView("trash")
                     "mail" -> {
-                        val id = parts.getOrNull(1)?.toLongOrNull()
+                        val id = target.arg.toLongOrNull()
                         if (id != null && id > 0) {
                             goRoot(Screen.Inbox)
                             openMail(id)

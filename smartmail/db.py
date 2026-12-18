@@ -10,8 +10,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 1
-
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_version(version INTEGER NOT NULL);
 
@@ -152,6 +150,26 @@ CREATE TABLE IF NOT EXISTS watchers(
 );
 """
 
+# Schema 2 (0.3.0): agent mailboxes. Applied in place to older databases.
+MIGRATE_2 = """
+CREATE TABLE IF NOT EXISTS mailboxes(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  display TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  key_id INTEGER,                               -- the key that reads it (NULL: only sessions and full keys)
+  read_cursor INTEGER NOT NULL DEFAULT 0,       -- highest mail id the reader fetched from its inbox
+  created_at REAL NOT NULL,
+  UNIQUE(user_id, name)
+);
+ALTER TABLE threads ADD COLUMN mailbox TEXT;    -- the mailbox name, kept as plain text if the mailbox is deleted
+ALTER TABLE threads ADD COLUMN key_id INTEGER;  -- the key that started the thread
+ALTER TABLE mails ADD COLUMN to_mailbox TEXT;   -- set on mails you wrote to a mailbox
+CREATE INDEX IF NOT EXISTS threads_mailbox ON threads(user_id, mailbox);
+UPDATE threads SET key_id = (SELECT m.key_id FROM mails m WHERE m.thread_id = threads.id ORDER BY m.id LIMIT 1);
+"""
+
 
 class SmartMailError(Exception):
     status = 400
@@ -228,11 +246,17 @@ class DB:
         c = sqlite3.connect(self.path, timeout=30)
         c.execute("PRAGMA journal_mode=WAL")
         c.executescript(SCHEMA)
-        row = c.execute("SELECT version FROM schema_version").fetchone()
-        if row is None:
-            c.execute("INSERT INTO schema_version(version) VALUES(?)", (SCHEMA_VERSION,))
-        # (future migrations: run them here while row[0] < SCHEMA_VERSION, then update the row)
+        if c.execute("SELECT version FROM schema_version").fetchone() is None:
+            c.execute("INSERT INTO schema_version(version) VALUES(1)")
         c.commit()
+        c.isolation_level = None
+        c.execute("BEGIN IMMEDIATE")              # two servers starting at once migrate only once
+        if c.execute("SELECT version FROM schema_version").fetchone()[0] < 2:
+            for stmt in MIGRATE_2.split(";"):
+                if stmt.strip():
+                    c.execute(stmt)
+            c.execute("UPDATE schema_version SET version=2")
+        c.execute("COMMIT")
         c.close()
 
     def conn(self) -> sqlite3.Connection:

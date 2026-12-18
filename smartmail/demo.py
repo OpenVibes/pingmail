@@ -343,6 +343,8 @@ def seed(app: Any) -> str:
     )
     store.trash(uid, m_trash["id"], web_actor)
 
+    seed_mailboxes(store, auth, uid, now, web_actor)
+
     # Four watchers (rss, http, github, heartbeat) with realistic state
     w1 = watchers.create(uid, {
         "name": "Hacker News: self-hosted", "kind": "rss",
@@ -383,6 +385,8 @@ def seed(app: Any) -> str:
         "Hacker News: self-hosted": "📰",
         "Home server": "🖥️",
         "Ping Mail": "📬",
+        "Garden Helper": "🌱",
+        "Recipe Box": "🍲",
     }
     for sname, em in emojis.items():
         db.x("UPDATE senders SET emoji=? WHERE user_id=? AND name=?", (em, uid, sname))
@@ -390,6 +394,55 @@ def seed(app: Any) -> str:
     # Refresh counts in DB cleanly
     _ = D
     return demo_key
+
+
+def seed_mailboxes(store: Any, auth: Any, uid: int, now: float, you: Actor) -> None:
+    """Two agent mailboxes read by a made-up "pingbuddy" key, each with a thread you started and the agent answered."""
+    _, key = auth.issue(uid, "key", "pingbuddy", "send")
+    agent = Actor("pingbuddy", "api", key["id"], key["name"], "send")
+    boxes = store.boxes
+    boxes.put(uid, "garden", {"display": "Garden Helper", "description": "Balcony plants and the herb box"}, agent)
+    boxes.put(uid, "recipes", {"display": "Recipe Box", "description": "Weeknight dinners from what's in the pantry"}, agent)
+
+    def answer(hours_ago: float, sender: str, to: dict[str, Any], body: str) -> dict[str, Any]:
+        return store.create_mail(uid, {"subject": f"Re: {to['subject']}", "body": body, "sender": sender,
+                                       "priority": "normal", "reply_to": to["id"]}, agent, at=now - hours_ago * 3600)["mail"]
+
+    tomato = boxes.write(uid, "garden", {
+        "subject": "Tomato leaves turning yellow",
+        "body": "The lower leaves on the balcony tomatoes are going yellow from the edges. I water every morning and "
+                "the pots get about 5 hours of sun. What should I change?",
+    }, you, at=now - 26 * 3600)
+    boxes.inbox(uid, "garden", 0)
+    m = answer(25.5, "Garden Helper", tomato,
+               "Yellowing that starts at the **bottom** with daily watering usually means the roots stay too wet.\n\n"
+               "1. Water only when the top 2 cm of soil is dry (about every 2–3 days now).\n"
+               "2. Pull off the yellow leaves so the plant stops feeding them.\n"
+               "3. Give a half-strength tomato feed once a week from the first flowers.\n\n"
+               "If new leaves at the top turn yellow too, send me a photo.")
+    store.patch(uid, m["id"], {"read": True}, you)
+    boxes.write(uid, "garden", {"subject": "", "thread_id": tomato["thread_id"],
+                                "body": "Thanks! Skipping water until the weekend."}, you, at=now - 25 * 3600)
+    boxes.inbox(uid, "garden", 0)
+    boxes.write(uid, "garden", {
+        "subject": "When should I plant garlic?",
+        "body": "I have a spare 40 cm planter. Is it too late in the year for garlic?",
+    }, you, at=now - 0.5 * 3600)
+
+    pantry = "red lentils\nbasmati rice\nonions\ntomatoes (tin)\ncoconut milk\nspinach (frozen)\ncumin, turmeric, chilli\n"
+    dinner = boxes.write(uid, "recipes", {
+        "subject": "Dinner for four from the pantry?",
+        "body": "Friends are coming at 7. Something warm, no meat, under an hour. My pantry list is attached.",
+        "attachments": [{"name": "pantry.txt", "type": "text/plain",
+                         "data_base64": base64.b64encode(pantry.encode("utf-8")).decode("ascii")}],
+    }, you, at=now - 2.2 * 3600)
+    boxes.inbox(uid, "recipes", 0)
+    answer(1.9, "Recipe Box", dinner,
+           "**Coconut dal with spinach** fits everything you have, takes 40 minutes and serves four.\n\n"
+           "- Fry 2 onions with cumin, turmeric and chilli.\n"
+           "- Add 300 g red lentils, the tin of tomatoes and 900 ml water; simmer 20 min.\n"
+           "- Stir in the coconut milk and the spinach for the last 5 min.\n\n"
+           "Start the rice when the lentils go in. Want a quick dessert too?")
 
 
 def run_demo(port: int = 8771) -> int:

@@ -36,6 +36,27 @@ fun serverUrl(typed: String): String? {
     return "$scheme://$rest/"
 }
 
+// ------------------------------------------------------------------ agent mailboxes and test hooks
+
+/** A debug `test_open` extra: "inbox", "mail:12", "mailbox:trader", "compose", "compose:trader" … */
+data class OpenTarget(val what: String, val arg: String = "")
+
+fun openTarget(raw: String): OpenTarget {
+    val parts = raw.trim().split(":", limit = 2)
+    return OpenTarget(parts[0].trim().lowercase(), parts.getOrElse(1) { "" }.trim())
+}
+
+/** In a mailbox thread: the agents' answers you haven't read yet (opening the thread reads them all). */
+fun unreadAgentMails(t: MailThread): List<Long> =
+    if (t.mail.mailbox == null) emptyList()
+    else t.thread.filter { it.id != t.mail.id && it.unread && it.from.kind != "user" && it.trashedAt == null }.map { it.id }
+
+/** What a row in a mailbox list says above the subject: the agent's name, or "You" with the thread's size. */
+fun threadLine(m: Mail, agent: String): String {
+    val who = if (m.from.kind == "user") "You" else m.from.name.ifBlank { agent }
+    return if (m.threadCount > 1) "$who · ${m.threadCount}" else who
+}
+
 // ------------------------------------------------------------------ priorities
 
 val PRIORITIES = listOf("urgent", "high", "normal", "low")

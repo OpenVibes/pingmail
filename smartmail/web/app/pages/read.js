@@ -2,9 +2,9 @@
 // the thread, quick choices and the reply box.
 import * as api from "../api.js";
 import { h, icon, iconBtn, timeEl, when, rel, bytes, copy, toast, oops, ago } from "../ui.js";
-import { state, loadLabels } from "../store.js";
+import { state, loadLabels, mailboxByName, boxLabel } from "../store.js";
 import { renderMarkdown, safeUrl } from "../md.js";
-import { tile, kindTag, priorityEl, PRIORITIES, priorityMenu, patchMail, fromName, isSnoozed, snoozeMenu, refreshCounts } from "../parts.js";
+import { tile, kindTag, priorityEl, PRIORITIES, priorityMenu, patchMail, bulk, fromName, isSnoozed, snoozeMenu, refreshCounts } from "../parts.js";
 
 const drafts = new Map();   // mail id → unsent reply text
 const IMG = /^image\/(png|jpe?g|gif|webp)$/;
@@ -33,7 +33,7 @@ function threadItem(m, open) {
   const box = h("div", { class: "t-item" + (m.from?.kind === "user" ? " mine" : ""), "data-open": open ? "1" : "0" });
   const head = h("button", { type: "button", class: "t-head", "aria-expanded": open ? "true" : "false", onclick: () => {
     const o = box.dataset.open !== "1"; box.dataset.open = o ? "1" : "0"; head.setAttribute("aria-expanded", o); if (o) fill();
-  } }, tile(m.from, "s"), h("span", { class: "t-who" }, fromName(m)), h("span", { class: "t-pv" }, m.from?.kind === "user" ? (m.body || m.preview || "") : (m.subject || m.preview || "")), timeEl(m.created_at));
+  } }, tile(m.from, "s"), h("span", { class: "t-who" }, fromName(m)), h("span", { class: "t-pv" }, m.from?.kind === "user" ? (m.preview || m.body || "") : (m.subject || m.preview || "")), timeEl(m.created_at));
   box.append(head, body);
   if (open) fill();
   return box;
@@ -60,6 +60,9 @@ export function reader(host, id, hooks) {
     if (markRead && !mail.read_at && mail.from?.kind !== "user" && !mail.trashed_at) {
       try { mail = await patchMail(mail.id, { read: true }); refreshCounts(); } catch { /* not fatal */ }
     }
+    // a mailbox thread reads like a chat: opening it reads every agent answer in it, not only the latest
+    const unreadInThread = mail.mailbox && markRead ? thread.filter((t) => t.id !== mail.id && !t.read_at && t.from?.kind !== "user" && !t.trashed_at).map((t) => t.id) : [];
+    if (unreadInThread.length) { try { await bulk(unreadInThread, "read"); } catch { /* not fatal */ } }
   }
 
   function saveDraft() { const t = root.querySelector(".reply-box textarea"); if (t && mail) { if (t.value.trim()) drafts.set(mail.id, t.value); else drafts.delete(mail.id); } }
@@ -92,11 +95,15 @@ export function reader(host, id, hooks) {
       h("h1", { class: "r-subj" }, m.subject || "(no subject)"),
       h("div", { class: "r-meta" }, tile(m.from, "l"),
         h("div", { class: "r-from" },
-          h("div", { class: "r-name" }, h("strong", {}, fromName(m)), kindTag(m.from?.kind), m.from?.key_name ? h("span", { class: "dim small" }, "via ", h("span", { class: "mono" }, m.from.key_name)) : null),
+          h("div", { class: "r-name" }, h("strong", {}, fromName(m)), kindTag(m.from?.kind),
+            m.to_mailbox ? h("span", { class: "dim small" }, "to ", h("strong", {}, boxLabel(m.to_mailbox))) : null,
+            m.from?.key_name ? h("span", { class: "dim small" }, "via ", h("span", { class: "mono" }, m.from.key_name)) : null),
           h("div", { class: "dim small" }, h("time", { datetime: m.created_at, title: when(m.created_at) }, when(m.created_at)),
             m.count > 1 ? ` · sent ${m.count} times, last ${ago(m.updated_at)}` : "",
             isSnoozed(m) ? ` · snoozed until ${when(m.snoozed_until)}` : "")),
         prBtn),
+      m.mailbox ? h("a", { class: "box-chip", href: "#/agent/" + encodeURIComponent(m.mailbox), title: "Open this agent's mailbox" },
+        icon("unread", 14), h("span", {}, "Conversation with ", h("strong", {}, boxLabel(m.mailbox))), h("span", { class: "mono dim" }, `${m.mailbox}@agents`)) : null,
       labelsEditor());
 
     const before = thread.filter((t) => t.id !== m.id && (Date.parse(t.created_at) < Date.parse(m.created_at) || (t.created_at === m.created_at && t.id < m.id)));
@@ -113,7 +120,7 @@ export function reader(host, id, hooks) {
       attachmentsEl(m.attachments),
       m.source && (m.source.app || m.source.ref) ? h("div", { class: "r-source dim small" }, "Source ", h("span", { class: "mono" }, [m.source.app, m.source.ref].filter(Boolean).join(" · "))) : null,
       after.length ? h("section", { class: "thread after", "aria-label": "Later in this thread" }, after.map((t, i) => threadItem(t, i === after.length - 1))) : null,
-      m.from?.kind === "user" || inTrash ? null : replyEl(lastReply));
+      inTrash || (m.from?.kind === "user" && !(m.mailbox && mailboxByName(m.mailbox))) ? null : replyEl(lastReply));
     root.replaceChildren(bar, scroll);
     scroll.scrollTop = top;
   }
@@ -137,14 +144,19 @@ export function reader(host, id, hooks) {
 
   function replyEl(lastReply) {
     const m = mail, box = h("section", { class: "reply-box" + (m.needs_reply ? " needs" : ""), "aria-label": "Reply" });
-    if (m.replied) box.append(h("div", { class: "replied" }, icon("check", 15), "Replied", lastReply ? [" · ", timeEl(lastReply.created_at, rel(lastReply.created_at))] : ""));
-    else if (m.needs_reply) box.append(h("div", { class: "asks" }, h("span", { class: "need-tag" }, "Needs reply"), h("span", { class: "dim small" }, `${fromName(m)} is waiting for your answer.`)));
+    const agent = m.mailbox && mailboxByName(m.mailbox) ? boxLabel(m.mailbox) : "";
+    // your own mail in a mailbox thread: add to the conversation through the mailbox instead of "replying to yourself"
+    const viaBox = !!m.mailbox && m.from?.kind === "user";
+    if (!viaBox && m.replied) box.append(h("div", { class: "replied" }, icon("check", 15), "Replied", lastReply ? [" · ", timeEl(lastReply.created_at, rel(lastReply.created_at))] : ""));
+    else if (!viaBox && m.needs_reply) box.append(h("div", { class: "asks" }, h("span", { class: "need-tag" }, "Needs reply"), h("span", { class: "dim small" }, `${fromName(m)} is waiting for your answer.`)));
+    if (agent) box.append(h("div", { class: "dim small" }, `Goes to ${agent}'s mailbox; the answer comes back in this thread.`));
     const send = async (body, btn) => {
       btn.disabled = true;
       try {
-        await api.post(`/mails/${m.id}/reply`, body);
+        if (viaBox) await api.post(`/mailboxes/${encodeURIComponent(m.mailbox)}/mails`, { thread_id: m.thread_id, body: body.text });
+        else await api.post(`/mails/${m.id}/reply`, body);
         drafts.delete(m.id);
-        toast(body.choice ? `Answered “${body.choice}”` : "Reply sent", "good");
+        toast(body.choice ? `Answered “${body.choice}”` : agent ? `Sent to ${agent}` : "Reply sent", "good");
         await load(false);
         hooks.updated(mail);
         refreshCounts();
@@ -153,7 +165,7 @@ export function reader(host, id, hooks) {
     if (m.needs_reply && !m.replied && m.choices?.length) {
       box.append(h("div", { class: "choices" }, m.choices.map((c) => h("button", { type: "button", class: "btn choice", onclick: (e) => send({ choice: c }, e.currentTarget) }, c))));
     }
-    const ta = h("textarea", { rows: 3, placeholder: m.needs_reply && !m.replied ? (m.choices?.length ? "Or write an answer…" : "Write your answer…") : "Write a reply…", "aria-label": "Reply text", maxLength: 20000 });
+    const ta = h("textarea", { rows: 3, placeholder: viaBox ? `Write more to ${agent}…` : m.needs_reply && !m.replied ? (m.choices?.length ? "Or write an answer…" : "Write your answer…") : agent ? `Write to ${agent}…` : "Write a reply…", "aria-label": "Reply text", maxLength: 20000 });
     ta.value = drafts.get(m.id) || "";
     const btn = h("button", { type: "submit", class: "btn primary small" }, icon("reply", 15), "Send");
     const form = h("form", { class: "reply-form", onsubmit: (e) => { e.preventDefault(); const t = ta.value.trim(); if (!t) { ta.focus(); return; } send({ text: t }, btn); } },

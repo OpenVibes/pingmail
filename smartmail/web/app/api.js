@@ -26,6 +26,7 @@ async function call(method, path, body, form) {
 export const get = (p) => call("GET", p);
 export const post = (p, b = {}) => call("POST", p, b);
 export const patch = (p, b) => call("PATCH", p, b);
+export const put = (p, b = {}) => call("PUT", p, b);
 export const del = (p) => call("DELETE", p);
 export const qs = (o) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== null && v !== "") p.set(k, v); const s = p.toString(); return s ? "?" + s : ""; };
 export const attachmentUrl = (id) => `/api/v1/attachments/${encodeURIComponent(id)}`;

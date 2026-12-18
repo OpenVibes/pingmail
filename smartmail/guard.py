@@ -18,6 +18,7 @@ MB = 1 << 20
 OPEN = ("/api/v1/auth/login", "/api/v1/auth/register")
 WRITES = ("POST", "PUT", "PATCH", "DELETE")
 UPLOAD = re.compile(r"^/api/v1/mails/\d+/attachments$")
+TO_MAILBOX = re.compile(r"^/api/v1/mailboxes/[^/]+/mails$")
 
 
 class Guard:
@@ -34,7 +35,7 @@ class Guard:
 
     def cap(self, path: str) -> int:
         att = self.fastapi_app.state.settings.max_attachment_mb * MB
-        if path == "/api/v1/mails":
+        if path == "/api/v1/mails" or TO_MAILBOX.match(path):
             return 10 * att * 4 // 3 + MB          # ten base64 attachments plus the mail
         if UPLOAD.match(path):
             return att + 64 * 1024

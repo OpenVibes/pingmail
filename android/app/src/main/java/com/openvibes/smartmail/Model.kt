@@ -41,6 +41,10 @@ data class Mail(
     val archived: Boolean,
     val snoozedUntil: String?,
     val trashedAt: String?,
+    val mailbox: String? = null,     // the agent mailbox this mail's thread belongs to (0.3.0)
+    val toMailbox: String? = null,   // set on mails you wrote to a mailbox
+    val replyTo: Long? = null,
+    val threadCount: Int = 0,        // only in view=mailbox: how many mails the thread has
 ) {
     val unread get() = readAt == null
     val waiting get() = needsReply && !replied
@@ -48,7 +52,19 @@ data class Mail(
     val gist get() = ai?.summary?.takeIf { it.isNotBlank() } ?: preview
 }
 
-data class Counts(val inbox: Int = 0, val unread: Int = 0, val needs: Int = 0, val starred: Int = 0, val snoozed: Int = 0)
+data class Counts(
+    val inbox: Int = 0, val unread: Int = 0, val needs: Int = 0, val starred: Int = 0, val snoozed: Int = 0,
+    val mailboxes: Map<String, Int> = emptyMap(),   // per agent mailbox: its answers you haven't read
+)
+
+/** An agent mailbox: an address (`name@agents`) you write to; one API key reads it. */
+data class Mailbox(
+    val id: Long, val name: String, val display: String, val description: String,
+    val keyId: Long?, val keyName: String, val createdAt: String, val lastMailAt: String?,
+    val unread: Int, val threads: Int,
+) {
+    val address get() = "$name@agents"
+}
 
 data class MailList(val mails: List<Mail>, val counts: Counts)
 
@@ -133,11 +149,32 @@ object Parse {
             archived = o.optBoolean("archived"),
             snoozedUntil = o.strOrNull("snoozed_until"),
             trashedAt = o.strOrNull("trashed_at"),
+            mailbox = o.strOrNull("mailbox"),
+            toMailbox = o.strOrNull("to_mailbox"),
+            replyTo = o.longOrNull("reply_to"),
+            threadCount = o.optInt("thread_count"),
         )
     }
 
-    fun counts(o: JSONObject?) = if (o == null) Counts() else
-        Counts(o.optInt("inbox"), o.optInt("unread"), o.optInt("needs"), o.optInt("starred"), o.optInt("snoozed"))
+    fun counts(o: JSONObject?): Counts {
+        if (o == null) return Counts()
+        val boxes = o.optJSONObject("mailboxes") ?: JSONObject()
+        return Counts(
+            o.optInt("inbox"), o.optInt("unread"), o.optInt("needs"), o.optInt("starred"), o.optInt("snoozed"),
+            boxes.keys().asSequence().associateWith { boxes.optInt(it) },
+        )
+    }
+
+    fun mailbox(o: JSONObject): Mailbox {
+        val name = o.str("name")
+        return Mailbox(
+            o.optLong("id"), name, o.str("display").ifEmpty { name }, o.str("description"),
+            o.longOrNull("key_id"), o.str("key_name"), o.str("created_at"), o.strOrNull("last_mail_at"),
+            o.optInt("unread"), o.optInt("threads"),
+        )
+    }
+
+    fun mailboxes(o: JSONObject) = list(o.optJSONArray("mailboxes"), ::mailbox)
 
     fun mailList(o: JSONObject) = MailList(list(o.optJSONArray("mails"), ::mail), counts(o.optJSONObject("counts")))
 
@@ -213,4 +250,18 @@ object Parse {
             else -> null
         }
     }
+}
+
+/** A file to send with a mail (read from the phone before sending). */
+class OutFile(val name: String, val type: String, val bytes: ByteArray)
+
+/** The body of `POST /mailboxes/{name}/mails`. */
+fun composeJson(subject: String, body: String, threadId: Long?, files: List<OutFile>): JSONObject {
+    val o = JSONObject().put("subject", subject.trim()).put("body", body)
+    if (threadId != null) o.put("thread_id", threadId)
+    if (files.isNotEmpty()) o.put("attachments", JSONArray(files.map {
+        JSONObject().put("name", it.name).put("type", it.type.ifBlank { "application/octet-stream" })
+            .put("data_base64", java.util.Base64.getEncoder().encodeToString(it.bytes))
+    }))
+    return o
 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openvibes.smartmail.ui.C
+import com.openvibes.smartmail.ui.ComposeScreen
 import com.openvibes.smartmail.ui.InboxScreen
 import com.openvibes.smartmail.ui.MailScreen
 import com.openvibes.smartmail.ui.SendersScreen
@@ -92,6 +93,7 @@ class MainActivity : ComponentActivity() {
                                 is Screen.Watchers -> WatchersScreen(model)
                                 is Screen.Settings -> SettingsScreen(model)
                                 is Screen.Senders -> SendersScreen(model)
+                                is Screen.Compose -> ComposeScreen(model, screen.to)
                             }
                         }
 

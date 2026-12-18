@@ -1,4 +1,4 @@
-// ⌘K / Ctrl+K command palette: jump to views, labels, senders, watchers, settings; search mails live.
+// ⌘K / Ctrl+K command palette: jump to views, agents, labels, senders, watchers, settings; search mails live.
 import * as api from "../api.js";
 import { h, rel } from "../ui.js";
 import { state } from "../store.js";
@@ -21,6 +21,7 @@ export function openPalette(navigate) {
     { group: "Go", label: "Senders", href: "#/senders" },
     { group: "Go", label: "Settings", href: "#/settings" },
     { group: "Go", label: "AI access & API keys", href: "#/settings?section=ai" },
+    { group: "Go", label: "Mailboxes", href: "#/settings?section=mailboxes" },
     { group: "Go", label: "Activity log", href: "#/settings?section=activity" },
   ];
 
@@ -39,6 +40,9 @@ export function openPalette(navigate) {
     const out = [];
     const match = (s) => !q || String(s || "").toLowerCase().includes(q);
     for (const a of base) if (match(a.label) || match(a.group)) out.push(a);
+    for (const b of state.mailboxes) {
+      if (match(b.display) || match(b.name) || match("agent")) out.push({ group: "Agent", label: b.display, hint: `${b.name}@agents`, href: "#/agent/" + encodeURIComponent(b.name) });
+    }
     for (const l of state.labels) {
       if (match(l.name) || match("label")) out.push({ group: "Label", label: l.name, hint: l.unread ? `${l.unread} unread` : `${l.count}`, href: "#/label/" + encodeURIComponent(l.name) });
     }

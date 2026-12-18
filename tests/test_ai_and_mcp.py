@@ -217,9 +217,10 @@ def test_mcp_tools_scopes_and_activity(tmp_path: Path, clock: Clock) -> None:
                 payload = r.json()
             return {t["name"] for t in payload["result"]["tools"]}
 
-        assert list_mcp_tools(raw_send) == {"send_mail", "ask", "get_replies", "ping_watcher", "whoami"}
+        assert list_mcp_tools(raw_send) == {"send_mail", "ask", "get_replies", "ping_watcher", "whoami",
+                                            "open_mailbox", "check_mailbox"}
         assert list_mcp_tools(raw_full) == {
-            "send_mail", "ask", "get_replies", "ping_watcher", "whoami",
+            "send_mail", "ask", "get_replies", "ping_watcher", "whoami", "open_mailbox", "check_mailbox",
             "list_mail", "read_mail", "list_watchers",
             "mark_mail", "add_watcher", "remove_watcher",
         }
@@ -238,8 +239,14 @@ def test_demo_seed_and_cli_admin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         assert counts["snoozed"] == 1
         assert len(c.get("/api/v1/mails?view=archive").json()["mails"]) >= 3
         assert len(c.get("/api/v1/mails?view=trash").json()["mails"]) == 1
-        assert len(c.get("/api/v1/mails?view=sent").json()["mails"]) == 2
+        assert len(c.get("/api/v1/mails?view=sent").json()["mails"]) == 6   # 2 replies + 4 mails to mailboxes
         assert len(c.get("/api/v1/watchers").json()["watchers"]) == 4
+        boxes = {b["name"]: b for b in c.get("/api/v1/mailboxes").json()["mailboxes"]}
+        assert {n: b["display"] for n, b in boxes.items()} == {"garden": "Garden Helper", "recipes": "Recipe Box"}
+        assert boxes["garden"]["unread"] == 1 and boxes["recipes"]["unread"] == 0   # what the agent hasn't fetched
+        assert counts["mailboxes"] == {"garden": 0, "recipes": 1}                    # agent answers you haven't read
+        threads = c.get("/api/v1/mails?view=mailbox&mailbox=garden").json()["mails"]
+        assert [t["thread_count"] for t in threads] == [1, 3]
 
     # CLI create-key & reset-password against that DB
     monkeypatch.setenv("SMARTMAIL_DATA", str(tmp_path / "demo"))

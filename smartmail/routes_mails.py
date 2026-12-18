@@ -50,6 +50,8 @@ class MailIn(BaseModel):
     choices: list[str] | None = None
     source: dict[str, Any] | None = None
     attachments: list[dict[str, Any]] | None = None
+    mailbox: str | None = None
+    reply_to: int | None = None
 
 
 class MailPatch(BaseModel):
@@ -81,12 +83,13 @@ class SenderPatch(BaseModel):
 
 @router.get("/mails")
 def list_mails(request: Request, view: str = "inbox", q: str = "", label: str = "", sender: str = "",
-               priority: str = "", unread: str = "0", limit: str = "50", before: str = "") -> dict[str, Any]:
+               priority: str = "", unread: str = "0", limit: str = "50", before: str = "",
+               mailbox: str = "") -> dict[str, Any]:
     c = need_read(request)
     s = _store(request)
     bef = _opt_int(before, 0) or None
     mails = s.list(c.uid, view=view, q=q, label=label, sender=sender, priority=priority,
-                   unread=1 if _opt_bool(unread) else 0, limit=_opt_int(limit, 50), before=bef)
+                   unread=1 if _opt_bool(unread) else 0, limit=_opt_int(limit, 50), before=bef, mailbox=mailbox)
     return {"mails": mails, "counts": s.counts(c.uid)}
 
 
@@ -223,8 +226,11 @@ async def upload_attachment(mail_id: int, request: Request, file: UploadFile = F
 
 @router.get("/attachments/{att_id}")
 def get_attachment(att_id: int, request: Request, download: str = "0") -> Response:
-    c = need_read(request)
-    a, path = _store(request).attachment(c.uid, att_id)
+    c = current(request)
+    s = _store(request)
+    a, path = s.attachment(c.uid, att_id)
+    if c.scope == "send" and not s.boxes.may_read_mail(c.uid, c.actor, s.row(c.uid, a["mail_id"])):
+        raise Forbidden("A send key can only open files of its own mails and its mailboxes' threads.")
     with path.open("rb") as f:
         head = f.read(16)
     safe = serve_type(a["type"], head)

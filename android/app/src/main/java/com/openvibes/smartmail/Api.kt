@@ -87,8 +87,9 @@ class Api(val base: String, private val token: String?) {
 
     // ---------------------------------------------------------------- mail
 
-    suspend fun mails(view: String, query: String = "", label: String = "", before: Long = 0, limit: Int = 50): MailList {
+    suspend fun mails(view: String, query: String = "", label: String = "", before: Long = 0, limit: Int = 50, mailbox: String = ""): MailList {
         val p = StringBuilder("/mails?view=${q(view)}&limit=$limit")
+        if (mailbox.isNotBlank()) p.append("&mailbox=").append(q(mailbox))
         if (query.isNotBlank()) p.append("&q=").append(q(query.trim()))
         if (label.isNotBlank()) p.append("&label=").append(q(label))
         if (before > 0) p.append("&before=").append(before)
@@ -114,6 +115,20 @@ class Api(val base: String, private val token: String?) {
         if (text != null) body.put("text", text)
         if (choice != null) body.put("choice", choice)
         return Parse.mail(call("/mails/$id/reply", "POST", body).getJSONObject("reply"))
+    }
+
+    suspend fun bulk(ids: List<Long>, action: String) {
+        call("/mails/bulk", "POST", JSONObject().put("ids", JSONArray(ids)).put("action", action))
+    }
+
+    // ---------------------------------------------------------------- agent mailboxes
+
+    suspend fun mailboxes() = Parse.mailboxes(call("/mailboxes"))
+
+    /** A mail from you to an agent's mailbox: a new thread, or (with [threadId]) more in one of its threads. */
+    suspend fun writeTo(mailbox: String, subject: String, body: String, threadId: Long? = null, files: List<OutFile> = emptyList()): Mail {
+        val o = composeJson(subject, body, threadId, files)
+        return Parse.mail(call("/mailboxes/${q(mailbox)}/mails", "POST", o, client = slow).getJSONObject("mail"))
     }
 
     suspend fun labels() = Parse.labels(call("/labels"))

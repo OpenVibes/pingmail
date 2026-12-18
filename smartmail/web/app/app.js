@@ -1,13 +1,20 @@
 // Entry point: auth gate, top bar, hash router, live updates and global keyboard shortcuts.
 import * as api from "./api.js";
 import { $, h, icon, menu, toast } from "./ui.js";
-import { state, on, loadLabels, loadSenders, loadHealth, startLive, stopLive, resetChrome } from "./store.js";
+import { state, on, loadLabels, loadSenders, loadMailboxes, loadHealth, startLive, stopLive, resetChrome } from "./store.js";
 import { gate } from "./pages/auth.js";
 import { mailPage } from "./pages/mail.js";
 import { watchersPage } from "./pages/watchers.js";
 import { sendersPage } from "./pages/senders.js";
 import { settingsPage } from "./pages/settings.js";
 import { openPalette } from "./pages/palette.js";
+import { openCompose } from "./pages/compose.js";
+
+// The mailbox open in the list (or the one of the open thread), so Write picks it as the default "To".
+function currentBox() {
+  const m = parseHash().path.match(/^\/agent\/(.+)$/) || (state.lastList || "").match(/^#\/agent\/(.+)$/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
 
 function parseHash() {
   const raw = location.hash.slice(1) || "/";
@@ -54,6 +61,7 @@ function buildTop() {
       state.me.name ? { head: state.me.email } : null,
       { label: "Settings", run: () => go("#/settings") },
       { label: "AI access", run: () => go("#/settings?section=ai") },
+      { label: "Mailboxes", run: () => go("#/settings?section=mailboxes") },
       { label: "Activity", run: () => go("#/settings?section=activity") },
       { label: "Trash", run: () => go("#/v/trash") },
       { sep: true },
@@ -73,6 +81,7 @@ function buildTop() {
       h("span", {}, "Ping Mail")),
     h("nav", { "aria-label": "Primary" }, links),
     h("label", { class: "search" }, icon("search", 15), q, h("kbd", {}, "/")),
+    h("button", { type: "button", class: "btn primary small write", title: "Write to an agent (c)", onclick: () => openCompose(currentBox(), go) }, icon("edit", 14), h("span", {}, "Write")),
     meBtn,
     burger));
   updateBadges();
@@ -128,6 +137,7 @@ function signedOut() {
   state.me = null;
   state.labels = [];
   state.senders = [];
+  state.mailboxes = [];
   booted = false;
   stopLive();
   clearActive();
@@ -144,6 +154,7 @@ function mailRoute(path) {
   if ((m = path.match(/^\/label\/(.+)$/))) return { ctx: { view: "all", label: decodeURIComponent(m[1]) } };
   if ((m = path.match(/^\/sender\/(\d+)$/))) return { ctx: { view: "all", sender: m[1] } };
   if ((m = path.match(/^\/search\/(.+)$/))) return { ctx: { view: "all", q: decodeURIComponent(m[1]) } };
+  if ((m = path.match(/^\/agent\/(.+)$/))) return { ctx: { view: "mailbox", mailbox: decodeURIComponent(m[1]) } };
   if ((m = path.match(/^\/m\/(\d+)$/))) return { open: m[1] };
   return null;
 }
@@ -180,7 +191,7 @@ export async function render() {
   if (!booted) {
     booted = true;
     startLive();
-    Promise.allSettled([loadLabels(), loadSenders(), loadHealth()]);
+    Promise.allSettled([loadLabels(), loadSenders(), loadMailboxes(), loadHealth()]);
   }
   markNav();
 
@@ -233,6 +244,7 @@ addEventListener("keydown", (e) => {
 
   const k = e.key;
   if (k === "/") { e.preventDefault(); $("#q")?.focus(); return; }
+  if (k === "c") { e.preventDefault(); openCompose(currentBox(), go); return; }
   if (gAt && Date.now() - gAt < 1200) {
     gAt = 0;
     if (k === "i") { e.preventDefault(); go("#/"); return; }

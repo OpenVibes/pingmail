@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.RestoreFromTrash
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
@@ -261,7 +262,33 @@ fun MailScreen(model: AppModel, mailId: Long) {
                                     Text(mail.from.kind, color = C.faint, fontSize = 11.5.sp, fontFamily = Mono)
                                 }
                             }
-                            Text(longTime(mail.updatedAt), color = C.muted, fontSize = 12.sp)
+                            Text(
+                                buildString {
+                                    if (mail.toMailbox != null) append("to ${model.mailboxTitle(mail.toMailbox)} · ")
+                                    append(longTime(mail.updatedAt))
+                                },
+                                color = C.muted, fontSize = 12.sp,
+                            )
+                        }
+                    }
+
+                    // The agent mailbox this thread belongs to
+                    mail.mailbox?.let { box ->
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(SmallRadius)
+                                .background(C.accentSoft)
+                                .border(1.dp, C.accent.copy(alpha = 0.4f), SmallRadius)
+                                .clickable { model.selectMailbox(box) }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = C.accent, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Conversation with ${model.mailboxTitle(box)}", color = C.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text("$box@agents", color = C.muted, fontSize = 11.5.sp, fontFamily = Mono)
                         }
                     }
 
@@ -356,8 +383,9 @@ fun MailScreen(model: AppModel, mailId: Long) {
                     Spacer(Modifier.height(24.dp))
                 }
 
-                // Bottom quick-reply bar for normal (non-needs_reply, non-user) mails
-                if (!mail.needsReply && mail.from.kind != "user" && mail.trashedAt == null) {
+                // Bottom quick-reply bar for normal (non-needs_reply) mails; in a mailbox thread it writes to the agent
+                val agent = mail.mailbox?.takeIf { model.hasMailbox(it) }?.let { model.mailboxTitle(it) }
+                if (!mail.needsReply && (mail.from.kind != "user" || agent != null) && mail.trashedAt == null) {
                     Column(Modifier.fillMaxWidth().background(C.surface).navigationBarsPadding()) {
                         HorizontalDivider(color = C.line)
                         Row(
@@ -367,7 +395,7 @@ fun MailScreen(model: AppModel, mailId: Long) {
                             OutlinedTextField(
                                 value = replyText,
                                 onValueChange = { replyText = it },
-                                placeholder = { Text("Reply to ${mail.from.name}…", color = C.faint, fontSize = 14.sp) },
+                                placeholder = { Text(if (agent != null) "Write to $agent…" else "Reply to ${mail.from.name}…", color = C.faint, fontSize = 14.sp) },
                                 maxLines = 4,
                                 colors = fieldColors(),
                                 shape = SmallRadius,

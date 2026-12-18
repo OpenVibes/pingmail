@@ -16,10 +16,11 @@ from typing import Any, Callable
 from . import notify as nt
 from .db import DB, Forbidden, Invalid, NotFound, TooLarge, iso, jdump, jload, parse_iso
 from .deps import Actor
+from .mailboxes import Mailboxes
 
 PRIORITIES = nt.PRIORITIES
 KINDS = ("agent", "app", "watcher")
-VIEWS = ("inbox", "needs", "starred", "snoozed", "archive", "trash", "sent", "all")
+VIEWS = ("inbox", "needs", "starred", "snoozed", "archive", "trash", "sent", "all", "mailbox")
 BULK = ("read", "unread", "archive", "unarchive", "star", "unstar", "trash")
 MAX_SUBJECT = 200
 MAX_BODY = 200 * 1024
@@ -143,6 +144,7 @@ class Store:
         self.trash_days = trash_days
         self.clock = clock
         self.on_new_mail: Callable[[int], None] | None = None   # set by the AI lane
+        self.boxes = Mailboxes(self)
 
     def now(self) -> float:
         return self.clock()
@@ -236,14 +238,24 @@ class Store:
             "starred": bool(m["starred"]), "archived": bool(m["archived"]),
             "snoozed_until": iso(m["snoozed_until"]), "trashed_at": iso(m["trashed_at"]),
         }
-        if m["reply_to"] is not None:
-            mail["reply_to"] = m["reply_to"]
+        mail["reply_to"] = m["reply_to"]
+        if m["reply_to"] is not None and m["from_kind"] == "user":
             mail["choice"] = m["choice"]
+        mail["to_mailbox"] = m["to_mailbox"]
+        mail["mailbox"] = (m["thread_mailbox"] if "thread_mailbox" in m
+                           else self.db.val("SELECT mailbox FROM threads WHERE id=?", (m["thread_id"],)))
+        if "thread_count" in m:
+            mail["thread_count"] = m["thread_count"]
         return mail
 
     def outs(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         atts = self._atts([r["id"] for r in rows])
-        return [self.out(r, atts[r["id"]]) for r in rows]
+        tids = sorted({r["thread_id"] for r in rows})
+        boxes: dict[int, str | None] = {}
+        if tids:
+            q = ",".join("?" * len(tids))
+            boxes = {t["id"]: t["mailbox"] for t in self.db.q(f"SELECT id, mailbox FROM threads WHERE id IN ({q})", tids)}
+        return [self.out({**r, "thread_mailbox": boxes.get(r["thread_id"])}, atts[r["id"]]) for r in rows]
 
     def row(self, uid: int, mid: int) -> dict[str, Any]:
         m = self.db.one("SELECT * FROM mails WHERE id=? AND user_id=?", (mid, uid))
@@ -275,6 +287,10 @@ class Store:
     def changed(self, uid: int, ids: list[int]) -> None:
         if ids:
             self.emit(uid, "changed", {"ids": ids})
+
+    def push_counts(self, uid: int) -> None:
+        if self.bus:
+            self.bus.publish(uid, "counts", self.counts(uid))
 
     def feed(self, uid: int, since: int = 0) -> dict[str, Any]:
         top = self.db.val("SELECT MAX(seq) FROM feed WHERE user_id=?", (uid,), 0)
@@ -328,17 +344,22 @@ class Store:
         os.replace(tmp, self.files / str(aid))
         return aid
 
-    def create_mail(self, uid: int, data: dict[str, Any], actor: Actor, *, at: float | None = None,
-                    system: bool = False) -> dict[str, Any]:
-        """Returns {mail, deduped, notify}. `data` uses the field names of POST /mails."""
-        subject = " ".join(str(data.get("subject") or "").split())
+    @staticmethod
+    def subject_body(subject: Any, body: Any) -> tuple[str, str]:
+        subject = " ".join(str(subject or "").split())
         if not subject:
             raise Invalid("A mail needs a subject.")
         if len(subject) > MAX_SUBJECT:
             raise Invalid(f"Keep the subject under {MAX_SUBJECT} characters.")
-        body = str(data.get("body") or "")
+        body = str(body or "")
         if len(body.encode("utf-8")) > MAX_BODY:
             raise TooLarge("The body may be at most 200 KB.")
+        return subject, body
+
+    def create_mail(self, uid: int, data: dict[str, Any], actor: Actor, *, at: float | None = None,
+                    system: bool = False) -> dict[str, Any]:
+        """Returns {mail, deduped, notify}. `data` uses the field names of POST /mails."""
+        subject, body = self.subject_body(data.get("subject"), data.get("body"))
         prio = clean_priority(data.get("priority"))
         labels, links = clean_labels(data.get("labels")), clean_links(data.get("links"))
         choices, source = clean_choices(data.get("choices")), clean_source(data.get("source"))
@@ -346,6 +367,11 @@ class Store:
         dedupe = str(data.get("dedupe") or "").strip()
         if len(thread) > 120 or len(dedupe) > 120:
             raise Invalid("thread and dedupe may have at most 120 characters.")
+        mailbox = str(data.get("mailbox") or "").strip()
+        try:
+            reply_to = int(data.get("reply_to") or 0)
+        except (TypeError, ValueError) as e:
+            raise Invalid("reply_to must be a mail id.") from e
         files = self._decode_files(data.get("attachments"))
         if system:
             kind = "system"
@@ -362,7 +388,7 @@ class Store:
         with self.db.tx():
             sender = self._sender(uid, name, kind)
             self.db.x("UPDATE senders SET last_at=?, count=count+1 WHERE id=?", (t, sender["id"]))
-            existing = None
+            existing, answers = None, None
             if dedupe:
                 existing = self.db.one(
                     "SELECT * FROM mails WHERE user_id=? AND dedupe=? AND archived=0 AND trashed_at IS NULL "
@@ -373,24 +399,24 @@ class Store:
                           "read_at=NULL, links=CASE WHEN ?='[]' THEN links ELSE ? END WHERE id=?",
                           (subject, body, priority, psrc, t, jdump(links), jdump(links), mid))
             else:
-                tid = None
-                if thread:
-                    tid = self.db.val("SELECT id FROM threads WHERE user_id=? AND key=?", (uid, thread))
-                if tid is None:
-                    tid = self.db.x("INSERT INTO threads(user_id, key, created_at) VALUES(?,?,?)",
-                                    (uid, thread or None, t)).lastrowid
+                tid, answers = self.boxes.place(uid, actor, thread, mailbox, reply_to, t)
                 mid = self.db.x(
                     "INSERT INTO mails(user_id, thread_id, from_kind, sender_name, sender_id, key_id, key_name, subject, body, "
                     "priority, priority_source, needs_reply, choices, labels, links, source, dedupe, created_at, updated_at, "
-                    "archived) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "archived, reply_to) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (uid, tid, kind, name, sender["id"], actor.key_id, actor.key_name, subject, body, priority, psrc,
                      1 if needs_reply else 0, jdump(choices), jdump(labels), jdump(links),
-                     jdump(source) if source else None, dedupe or None, t, t, 1 if sender["muted"] else 0)).lastrowid
+                     jdump(source) if source else None, dedupe or None, t, t, 1 if sender["muted"] else 0,
+                     reply_to or None)).lastrowid
+                if answers:
+                    self.db.x("UPDATE mails SET replied=1 WHERE id=?", (answers,))
             for fname, ftype, fdata in files:
                 self._store_file(uid, mid, fname, ftype, fdata)
         mail = self.get(uid, mid)
         decision = nt.decide(priority, sender, self.settings(uid), t, self.tz)
         self.emit(uid, "mail", {"mail": mail, "notify": decision, "new": existing is None})
+        if not existing and answers:
+            self.changed(uid, [answers])
         self.log(uid, actor, "folded" if existing else "sent", mid,
                  f"{name}: {subject}")
         if self.on_new_mail and not system and (psrc == "ai" or len(body) > 280):
@@ -440,7 +466,7 @@ class Store:
             return "m.trashed_at IS NOT NULL", []
         if view == "sent":
             return "m.trashed_at IS NULL AND m.from_kind='user'", []
-        if view == "all":
+        if view in ("all", "mailbox"):
             return "m.trashed_at IS NULL", []
         raise Invalid("view must be one of " + ", ".join(VIEWS) + ".")
 
@@ -450,11 +476,20 @@ class Store:
         return " ".join('"' + w.replace('"', "") + '"*' for w in words[:12])
 
     def list(self, uid: int, view: str = "inbox", q: str = "", label: str = "", sender: str = "", priority: str = "",
-             unread: int = 0, limit: int = 50, before: int | None = None) -> list[dict[str, Any]]:
+             unread: int = 0, limit: int = 50, before: int | None = None, mailbox: str = "") -> list[dict[str, Any]]:
         now = self.now()
         where, args = self._view_sql(view or "inbox", now)
         sql = f"SELECT m.* FROM mails m WHERE m.user_id=? AND {where}"
         args = [uid, *args]
+        if view == "mailbox":
+            # one row per thread of the mailbox: its latest mail, plus how many mails the thread has
+            if not mailbox:
+                raise Invalid("view=mailbox needs mailbox=<name>.")
+            sql = ("SELECT m.*, (SELECT COUNT(*) FROM mails x WHERE x.thread_id=m.thread_id AND x.trashed_at IS NULL) "
+                   "AS thread_count FROM mails m JOIN threads t ON t.id=m.thread_id "
+                   f"WHERE m.user_id=? AND t.mailbox=? AND {where} AND m.id=(SELECT x.id FROM mails x "
+                   "WHERE x.thread_id=m.thread_id AND x.trashed_at IS NULL ORDER BY x.updated_at DESC, x.id DESC LIMIT 1)")
+            args = [uid, mailbox, *args[1:]]
         if q and q.strip():
             fq = self.fts_query(q)
             if not fq:
@@ -481,7 +516,7 @@ class Store:
         args.append(max(1, min(200, int(limit or 50))))
         return self.outs(self.db.q(sql, args))
 
-    def counts(self, uid: int) -> dict[str, int]:
+    def counts(self, uid: int) -> dict[str, Any]:
         now = self.now()
         inbox, _ = self._view_sql("inbox", now)
         needs, _ = self._view_sql("needs", now)
@@ -492,7 +527,9 @@ class Store:
             "SUM(CASE WHEN m.trashed_at IS NULL AND m.starred=1 THEN 1 ELSE 0 END) AS starred, "
             "SUM(CASE WHEN m.trashed_at IS NULL AND m.snoozed_until>? THEN 1 ELSE 0 END) AS snoozed "
             "FROM mails m WHERE m.user_id=?", (now, now, now, now, uid)) or {}
-        return {k: int(r.get(k) or 0) for k in ("inbox", "unread", "needs", "starred", "snoozed")}
+        out: dict[str, Any] = {k: int(r.get(k) or 0) for k in ("inbox", "unread", "needs", "starred", "snoozed")}
+        out["mailboxes"] = self.boxes.unread_for_you(uid)
+        return out
 
     def labels(self, uid: int) -> list[dict[str, Any]]:
         rows = self.db.q("SELECT j.value AS name, COUNT(*) AS count, SUM(CASE WHEN m.read_at IS NULL THEN 1 ELSE 0 END) AS unread "
@@ -616,7 +653,7 @@ class Store:
 
     def replies(self, uid: int, mid: int, after: int = 0) -> list[dict[str, Any]]:
         self.row(uid, mid)
-        return self.outs(self.db.q("SELECT * FROM mails WHERE user_id=? AND reply_to=? AND id>? ORDER BY id",
+        return self.outs(self.db.q("SELECT * FROM mails WHERE user_id=? AND reply_to=? AND from_kind='user' AND id>? ORDER BY id",
                                    (uid, mid, after or 0)))
 
     @staticmethod

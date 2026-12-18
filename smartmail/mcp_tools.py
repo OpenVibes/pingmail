@@ -27,6 +27,7 @@ INSTRUCTIONS = """Ping Mail is the user's self-hosted inbox that agents, watcher
 - Use `send_mail` for updates the user should see later (a finished job, a summary, news). Reserve `urgent` strictly for things that are broken or blocked right now.
 - Use `ask` when you need a decision or answer from the user (optionally with short `choices`). Wait at most 120 seconds, or call `get_replies` later instead of waiting longer.
 - Use `ping_watcher` to report a heartbeat.
+- If you have a mailbox (`open_mailbox`), the user writes to you there: read it with `check_mailbox` and answer with `send_mail(reply_to=<their mail id>)` so the answer lands in the same thread.
 """
 
 
@@ -48,7 +49,7 @@ class Caller:
     def actor(self) -> Actor:
         name = self.token["name"] or self.user.get("name") or self.user["email"]
         if self.token["kind"] == "key":
-            return Actor(name, "mcp", self.token["id"], self.token["name"])
+            return Actor(name, "mcp", self.token["id"], self.token["name"], self.scope)
         return Actor(name, "mcp")
 
 
@@ -89,7 +90,7 @@ class Tools:
     def send_mail(self, c: Caller, subject: str, body: str = "", priority: str = "auto",
                   labels: list[str] | None = None, links: list[dict[str, str]] | None = None,
                   thread: str = "", dedupe: str = "", sender: str = "",
-                  attachments: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                  attachments: list[dict[str, Any]] | None = None, mailbox: str = "", reply_to: int = 0) -> dict[str, Any]:
         self._need_send(c)
         res = self.store.create_mail(c.uid, {
             "subject": subject,
@@ -101,12 +102,14 @@ class Tools:
             "dedupe": dedupe,
             "sender": sender,
             "attachments": attachments or [],
+            "mailbox": mailbox,
+            "reply_to": reply_to,
         }, c.actor)
         return {"id": res["mail"]["id"], "deduped": res["deduped"]}
 
     async def ask(self, c: Caller, question: str, details: str = "", choices: list[str] | None = None,
                   priority: str = "high", thread: str = "", sender: str = "",
-                  wait_seconds: int = 0) -> dict[str, Any]:
+                  wait_seconds: int = 0, mailbox: str = "", reply_to: int = 0) -> dict[str, Any]:
         self._need_send(c)
         res = await anyio.to_thread.run_sync(self.store.create_mail, c.uid, {
             "subject": question,
@@ -116,6 +119,8 @@ class Tools:
             "priority": priority,
             "thread": thread,
             "sender": sender,
+            "mailbox": mailbox,
+            "reply_to": reply_to,
         }, c.actor)
         mid = res["mail"]["id"]
         wait_s = max(0, min(120, int(wait_seconds or 0)))
@@ -150,6 +155,39 @@ class Tools:
         self._need_send(c)
         self.watchers.ping(c.uid, watcher_id, note, c.actor)
         return {"ok": True}
+
+    def open_mailbox(self, c: Caller, name: str, display: str = "", description: str = "") -> dict[str, Any]:
+        self._need_send(c)
+        data: dict[str, Any] = {}
+        if display:
+            data["display"] = display
+        if description:
+            data["description"] = description
+        if c.token["kind"] == "key":
+            data["key_id"] = c.token["id"]
+        box, _ = self.store.boxes.put(c.uid, name, data, c.actor)
+        return {"mailbox": box}
+
+    async def check_mailbox(self, c: Caller, name: str, after: int = 0, wait_seconds: int = 0) -> dict[str, Any]:
+        wait_s = max(0, min(120, int(wait_seconds or 0)))
+        waiters = self.app.state.waiters
+        boxes = self.store.boxes
+
+        def read_now() -> list[dict[str, Any]]:
+            boxes.reader_row(c.uid, name, c.actor)
+            return [{"id": m["id"], "thread_id": m["thread_id"], "subject": m["subject"], "body": m["body"],
+                     "attachments": m["attachments"], "at": m["created_at"]} for m in boxes.inbox(c.uid, name, int(after or 0))]
+
+        deadline = time.monotonic() + wait_s
+        while True:
+            ver = waiters.version(c.uid)
+            mails = await anyio.to_thread.run_sync(read_now)
+            if mails or wait_s <= 0:
+                return {"mails": mails}
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                return {"mails": []}
+            await waiters.wait(c.uid, ver, min(rem, 15.0))
 
     def whoami(self, c: Caller) -> dict[str, Any]:
         return {
@@ -258,18 +296,20 @@ def _build_mcp(tools: Tools, scope_name: str) -> FastMCP:
             raise ToolError(e.detail) from e
 
     if scope_name in ("full", "send"):
-        @mcp.tool(description="Send a mail to the user's inbox for things they should know later (a job finished, a result, news). Use priority='urgent' only when something is broken or blocked right now.")
+        @mcp.tool(description="Send a mail to the user's inbox for things they should know later (a job finished, a result, news). Use priority='urgent' only when something is broken or blocked right now. To answer a mail from your mailbox, pass reply_to=<its id>; mailbox=<name> starts a new thread in your mailbox.")
         async def send_mail(subject: str, body: str = "", priority: str = "auto",
                             labels: list[str] | None = None, links: list[dict[str, str]] | None = None,
                             thread: str = "", dedupe: str = "", sender: str = "",
-                            attachments: list[dict[str, Any]] | None = None) -> str:
-            return await run_sync(tools.send_mail, subject, body, priority, labels, links, thread, dedupe, sender, attachments)
+                            attachments: list[dict[str, Any]] | None = None, mailbox: str = "", reply_to: int = 0) -> str:
+            return await run_sync(tools.send_mail, subject, body, priority, labels, links, thread, dedupe, sender,
+                                  attachments, mailbox, reply_to)
 
-        @mcp.tool(description="Send a question that needs the user's reply (with optional quick choices). With wait_seconds (max 120), waits for a reply; call get_replies later instead of waiting longer.")
+        @mcp.tool(description="Send a question that needs the user's reply (with optional quick choices). With wait_seconds (max 120), waits for a reply; call get_replies later instead of waiting longer. mailbox and reply_to work as in send_mail.")
         async def ask(question: str, details: str = "", choices: list[str] | None = None,
                       priority: str = "high", thread: str = "", sender: str = "",
-                      wait_seconds: int = 0) -> str:
-            return await run_async(tools.ask, question, details, choices, priority, thread, sender, wait_seconds)
+                      wait_seconds: int = 0, mailbox: str = "", reply_to: int = 0) -> str:
+            return await run_async(tools.ask, question, details, choices, priority, thread, sender, wait_seconds,
+                                   mailbox, reply_to)
 
     @mcp.tool(description="Read the user's replies to a mail. With wait_seconds (max 120), long-polls until a reply arrives.")
     async def get_replies(mail_id: int, wait_seconds: int = 0) -> str:
@@ -279,6 +319,14 @@ def _build_mcp(tools: Tools, scope_name: str) -> FastMCP:
         @mcp.tool(description="Ping a heartbeat watcher to report that a job or service is alive.")
         async def ping_watcher(watcher_id: int, note: str = "") -> str:
             return await run_sync(tools.ping_watcher, watcher_id, note)
+
+        @mcp.tool(description="Open (or claim) a mailbox named `name` (lowercase letters, digits, dashes) that this key reads. The user can then write to you at <name>@agents.")
+        async def open_mailbox(name: str, display: str = "", description: str = "") -> str:
+            return await run_sync(tools.open_mailbox, name, display, description)
+
+        @mcp.tool(description="Read the user's mails to your mailbox with id > after, oldest first. With wait_seconds (max 120), long-polls until one arrives. Answer with send_mail(reply_to=<mail id>).")
+        async def check_mailbox(name: str, after: int = 0, wait_seconds: int = 0) -> str:
+            return await run_async(tools.check_mailbox, name, after, wait_seconds)
 
     @mcp.tool(description="Return the current account email, API key name, key scope and server origin.")
     async def whoami() -> str:

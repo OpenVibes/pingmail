@@ -28,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Label
@@ -46,6 +48,7 @@ import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -83,6 +86,7 @@ import com.openvibes.smartmail.Screen
 import com.openvibes.smartmail.isoUtc
 import com.openvibes.smartmail.priorityWord
 import com.openvibes.smartmail.shortTime
+import com.openvibes.smartmail.threadLine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -113,6 +117,10 @@ fun InboxScreen(model: AppModel) {
                 },
                 onPickLabel = { label ->
                     model.selectLabel(label)
+                    scope.launch { drawer.close() }
+                },
+                onPickMailbox = { name ->
+                    model.selectMailbox(name)
                     scope.launch { drawer.close() }
                 },
                 onOpen = { screen ->
@@ -158,7 +166,9 @@ fun InboxScreen(model: AppModel) {
                         )
                     } else {
                         Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                            val viewTitle = MAIL_VIEWS.firstOrNull { it.id == model.activeView }?.label ?: "Inbox"
+                            val inMailbox = model.activeView == "mailbox"
+                            val viewTitle = if (inMailbox) model.mailboxTitle(model.activeMailbox)
+                            else MAIL_VIEWS.firstOrNull { it.id == model.activeView }?.label ?: "Inbox"
                             Text(
                                 if (model.activeLabel.isNotEmpty()) "#${model.activeLabel}" else viewTitle,
                                 color = C.text,
@@ -169,6 +179,7 @@ fun InboxScreen(model: AppModel) {
                             )
                             val sub = buildString {
                                 if (model.activeLabel.isNotEmpty()) append(viewTitle)
+                                else if (inMailbox) append("${model.activeMailbox}@agents")
                                 else if (model.activeView == "inbox" && model.counts.unread > 0) append("${model.counts.unread} unread")
                                 if (model.liveMode) {
                                     if (isNotEmpty()) append(" · ")
@@ -190,6 +201,17 @@ fun InboxScreen(model: AppModel) {
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    if (model.activeView == "mailbox") {
+                        item(key = "active-mailbox") {
+                            Pill(
+                                text = "${model.mailboxTitle(model.activeMailbox)} ×",
+                                color = C.accentInk,
+                                bg = C.accent,
+                                border = C.accent,
+                                modifier = Modifier.clickable { model.selectView("inbox") },
+                            )
+                        }
+                    }
                     if (model.activeLabel.isNotEmpty()) {
                         item(key = "active-label") {
                             Pill(
@@ -239,8 +261,11 @@ fun InboxScreen(model: AppModel) {
                     if (!model.loadingMails && model.mails.isEmpty() && model.mailsError == null) {
                         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                             EmptyState(
-                                title = if (model.searchQuery.isNotBlank()) "No matching mail" else emptyTitle(model.activeView),
+                                title = if (model.searchQuery.isNotBlank()) "No matching mail"
+                                else if (model.activeView == "mailbox") "Nothing with ${model.mailboxTitle(model.activeMailbox)} yet"
+                                else emptyTitle(model.activeView),
                                 detail = if (model.searchQuery.isNotBlank()) "Try a different search or view."
+                                else if (model.activeView == "mailbox") "Tap Write to send it your first mail."
                                 else "Pull down to check for new mail.",
                             )
                         }
@@ -250,6 +275,11 @@ fun InboxScreen(model: AppModel) {
                                 SwipeableMailRow(
                                     mail = mail,
                                     view = model.activeView,
+                                    who = when {
+                                        model.activeView == "mailbox" -> threadLine(mail, model.mailboxTitle(model.activeMailbox))
+                                        mail.from.kind == "user" && mail.toMailbox != null -> "You → ${model.mailboxTitle(mail.toMailbox)}"
+                                        else -> mail.from.name
+                                    },
                                     onClick = { model.openMail(mail.id) },
                                     onSwipeRight = {
                                         when (model.activeView) {
@@ -281,6 +311,14 @@ fun InboxScreen(model: AppModel) {
                         }
                     }
                 }
+                ExtendedFloatingActionButton(
+                    onClick = { model.compose(if (model.activeView == "mailbox") model.activeMailbox else "") },
+                    icon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                    text = { Text("Write", fontWeight = FontWeight.SemiBold) },
+                    containerColor = C.accent,
+                    contentColor = C.accentInk,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                )
             }
 
             BottomNav(
@@ -318,6 +356,7 @@ private fun emptyTitle(view: String) = when (view) {
 private fun SwipeableMailRow(
     mail: Mail,
     view: String,
+    who: String,
     onClick: () -> Unit,
     onSwipeRight: () -> Unit,
     onSwipeLeft: () -> Unit,
@@ -374,13 +413,13 @@ private fun SwipeableMailRow(
             }
         },
         content = {
-            MailRow(mail = mail, onClick = onClick)
+            MailRow(mail = mail, who = who, onClick = onClick)
         },
     )
 }
 
 @Composable
-private fun MailRow(mail: Mail, onClick: () -> Unit) {
+private fun MailRow(mail: Mail, who: String, onClick: () -> Unit) {
     val bg = if (mail.unread) C.surface else C.bg
     Row(
         Modifier
@@ -408,7 +447,7 @@ private fun MailRow(mail: Mail, onClick: () -> Unit) {
             // Top line: sender name + paperclip + star + time
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    mail.from.name,
+                    who,
                     color = if (mail.unread) C.text else C.muted,
                     fontSize = 13.5.sp,
                     fontWeight = if (mail.unread) FontWeight.SemiBold else FontWeight.Medium,
@@ -501,6 +540,7 @@ private fun InboxDrawer(
     model: AppModel,
     onPickView: (String) -> Unit,
     onPickLabel: (String) -> Unit,
+    onPickMailbox: (String) -> Unit,
     onOpen: (Screen) -> Unit,
 ) {
     ModalDrawerSheet(
@@ -541,6 +581,20 @@ private fun InboxDrawer(
                     selected = selected,
                     onClick = { onPickView(v.id) },
                 )
+            }
+
+            if (model.mailboxes.isNotEmpty()) {
+                HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 10.dp))
+                Kicker("Agents", modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp))
+                for (box in model.mailboxes) {
+                    DrawerRow(
+                        label = box.display,
+                        icon = Icons.Outlined.SmartToy,
+                        count = model.counts.mailboxes[box.name] ?: 0,
+                        selected = model.activeView == "mailbox" && model.activeMailbox == box.name,
+                        onClick = { onPickMailbox(box.name) },
+                    )
+                }
             }
 
             if (model.labels.isNotEmpty()) {

@@ -26,6 +26,7 @@ from .db import DB, SmartMailError
 from .guard import Guard
 from .mcp_tools import create_mcp
 from .routes_auth import router as auth_router
+from .routes_mailboxes import router as mailboxes_router
 from .routes_mails import router as mails_router
 from .routes_watchers import router as watchers_router
 from .store import Store
@@ -166,6 +167,7 @@ def create_app(
 
     app.include_router(auth_router)
     app.include_router(mails_router)
+    app.include_router(mailboxes_router)
     app.include_router(watchers_router)
 
     app.state.mcp, mcp_asgi = create_mcp(app)

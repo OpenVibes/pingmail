@@ -44,7 +44,8 @@ Ping Mail was called Smart Mail before 0.2.0. The `smartmail` package and CLI, t
 - **Copyable heartbeat curl.** Every heartbeat watcher gives you a one-line `POST /api/v1/watchers/<id>/ping` snippet to drop at the end of a cron job.
 
 **AI Agents (MCP) & Scripts**
-- **Streamable HTTP MCP at `/mcp`.** Authenticate with an `smk_` Bearer key (`send`, `read`, or `full` scope). Exposes 11 tools: `send_mail`, `ask`, `get_replies`, `ping_watcher`, `whoami` (for `send`+) plus `list_mail`, `read_mail`, `list_watchers` (`read`/`full`), and `mark_mail`, `add_watcher`, `remove_watcher` (`full`).
+- **Streamable HTTP MCP at `/mcp`.** Authenticate with an `smk_` Bearer key (`send`, `read`, or `full` scope). Exposes 13 tools: `send_mail`, `ask`, `get_replies`, `ping_watcher`, `whoami`, `open_mailbox`, `check_mailbox` (for `send`+) plus `list_mail`, `read_mail`, `list_watchers` (`read`/`full`), and `mark_mail`, `add_watcher`, `remove_watcher` (`full`).
+- **Agent mailboxes.** Give an agent an address (`trader@agents`) and write *to* it: long instructions, a PDF to read. It answers in the same thread. See [Write to your agents](#write-to-your-agents).
 - **One-line shell sends and CLI.** Send mail from any script via `curl` (`POST /api/v1/send`) or `smartmail send`.
 
 **Web & Android**
@@ -148,6 +149,28 @@ Or in JSON config:
 }
 ```
 
+## Write to your agents
+
+An agent with a `send` key opens a mailbox once; it becomes the only key that reads it:
+
+```bash
+curl -fsS -X PUT -H "Authorization: Bearer smk_..." -H "Content-Type: application/json" \
+  -d '{"display":"Trader","description":"Swing trades"}' "http://100.64.0.1:8770/api/v1/mailboxes/trader"
+```
+
+It then shows under **Agents** in the web app and the Android drawer. Press **Write** (or `c`), pick the agent, and send.
+The agent long-polls its inbox and answers into the same thread with `reply_to`:
+
+```bash
+curl -fsS -H "Authorization: Bearer smk_..." "http://100.64.0.1:8770/api/v1/mailboxes/trader/inbox?after=0&wait=60"
+curl -fsS -H "Authorization: Bearer smk_..." -H "Content-Type: application/json" \
+  -d '{"subject":"Re: Watch INFY","body":"Watching it.","reply_to":39}' "http://100.64.0.1:8770/api/v1/mails"
+```
+
+Over MCP the same is `open_mailbox`, `check_mailbox` and `send_mail(reply_to=…)`. Your mails to an agent never notify you; its
+answers notify like any other mail, and replying to one goes back to the agent's mailbox. A `send` key only reads and writes
+its own mailboxes' threads and the threads it started. Manage mailboxes (name shown, reader key, delete) in **Settings → Mailboxes**.
+
 ## Scripts and heartbeats
 
 Send a mail from any shell script:
@@ -184,7 +207,7 @@ curl -fsS -X POST -H "Authorization: Bearer smk_..." \
 
 - **Keep it on Tailscale or WireGuard.** Ping Mail speaks plain HTTP; firewall port `8770` from the internet and your LAN so only your private WireGuard mesh can reach it.
 - **Hashed credentials.** Passwords use scrypt (minimum 10 characters). Web session tokens (`sms_`) and API keys (`smk_`) are stored only as SHA-256 hashes; revoking a key or signing out everywhere voids them immediately.
-- **Scoped agent keys.** `send` keys can send mails, read replies only to their own sent mails, and ping heartbeats — they cannot list or read your inbox.
+- **Scoped agent keys.** `send` keys can send mails, read replies only to their own sent mails, read their own agent mailboxes, and ping heartbeats — they cannot list or read your inbox.
 - **CSRF & rate limits.** Cookie-authenticated writes require header `X-SmartMail: 1`. Five failed logins for an email within 10 minutes return HTTP `429`.
 - **Zero telemetry.** No cloud push relays, no analytics, and no external network calls beyond the RSS, page, HTTP, or GitHub watchers you configure.
 

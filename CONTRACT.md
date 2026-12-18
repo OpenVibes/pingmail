@@ -1,4 +1,4 @@
-# Ping Mail contract (v1)
+# Ping Mail contract (v1, + agent mailboxes in 0.3.0)
 
 Ping Mail: a self-hosted inbox that your agents, watchers and apps write to. Anything that needs you
 (an agent waiting on a question, a job that finished, a watcher that found news, a service that went
@@ -239,3 +239,78 @@ Settings → AI access shows, for a new key, ready commands:
 a few archived and one in trash; plus four watchers (rss, http, github, heartbeat; none actually fetch in demo mode).
 `SMARTMAIL_DEMO_TICK=<s>` (default 45, 0 = off) adds a new made-up mail every N seconds so live updates can be seen.
 Used for every screenshot and layout check.
+
+## Agent mailboxes (0.3.0, additive)
+
+A **mailbox** is a named address an agent reads, so you can write *to* an agent (long instructions, a PDF to read)
+and get its answer back in the same thread. Shown as `<name>@agents` (display only; there is no SMTP).
+
+```json
+{"id":3, "name":"trader", "display":"Trader", "description":"Swing trades on NSE",
+ "key_id":7, "key_name":"pingbuddy",          // the key that reads it (null = only full keys/sessions can)
+ "created_at":"…", "last_mail_at":"…"|null,
+ "unread":2,                                  // your mails + replies in its threads the reader hasn't fetched yet
+ "threads":5}
+```
+
+- `name`: `[a-z0-9][a-z0-9-]{0,39}`, unique per account.
+- **Who makes one:** a session, a `full` key or a `send` key. A `send` key that creates (or `PUT`s) a mailbox
+  becomes its reader (`key_id`); it may not take over a mailbox another key reads (409). Sessions/full keys may set
+  `key_id` to any of the account's keys, or null.
+- **A thread belongs to a mailbox** when it was started by writing to the mailbox, or when its first mail was sent
+  with `mailbox`. Threads get an optional `mailbox` field (name or null) in every mail answer (`mail.mailbox`).
+- New optional mail fields: `mailbox` (string|null), `to_mailbox` (string|null, set on mails *you* wrote to a mailbox),
+  `reply_to` (mail id|null).
+
+| Method | Path | Body | Answer |
+|---|---|---|---|
+| GET | /api/v1/mailboxes | – | `{mailboxes:[mailbox]}` (a `send` key sees only the ones it reads) |
+| PUT | /api/v1/mailboxes/{name} | `{display?, description?, key_id?}` | `{mailbox}` (201 when new) |
+| DELETE | /api/v1/mailboxes/{name} | – | `{ok:true}` (session/full only; threads and mails stay, `mailbox` kept as plain text) |
+| POST | /api/v1/mailboxes/{name}/mails | `{subject, body?, thread_id?, attachments?:[{name,type,data_base64}]}` | `{mail}` (201): a mail from you (`from.kind:"user"`, `to_mailbox:name`). Without `thread_id` it starts a new thread of that mailbox; with one, the thread must belong to the mailbox. Session/full only. Never notifies. |
+| GET | /api/v1/mailboxes/{name}/inbox | `?after=<mail id>&wait=0..120` | `{mails:[mail]}` oldest first: every mail from you in this mailbox's threads with id > `after` (written to the mailbox, or a reply in one of its threads). With `wait`, long-polls like `/replies`. Reader key or session/full. Fetching sets the mailbox's read cursor (`unread` drops). |
+
+- **Agents answer** with `POST /api/v1/mails` (or `send_mail`) and the new optional fields:
+  - `reply_to: <id>`: puts the mail in that mail's thread (must be a thread the key may write to: one of its
+    mailboxes' threads, or a thread it started). Sets `replied:true` on the mail it answers if that mail was yours.
+  - `mailbox: "<name>"`: the key must read that mailbox; a new thread (or the `thread` string's thread) then belongs to it.
+- Your normal `POST /mails/{id}/reply` in a mailbox thread also shows up in that mailbox's inbox (so replying to an
+  agent's report continues the conversation).
+- Views: `view=mailbox&mailbox=<name>` lists the threads of one mailbox (newest first, one row per thread = its
+  latest mail, plus `thread_count`). `sent` also contains mails you wrote to mailboxes. `counts` gains
+  `mailboxes:{<name>:unread_for_you}` where unread_for_you = unread agent mails in that mailbox's threads.
+- Stream/feed: agent mails in a mailbox thread are normal `mail` events (they notify by the usual rules). Your own
+  mails to a mailbox emit `changed` only.
+- Activity: `mailbox.create|update|delete`, `mail.to_mailbox`.
+
+MCP additions (also for `send` keys):
+- `open_mailbox(name, display="", description="")` → `{mailbox}` (claims it for this key).
+- `check_mailbox(name, after=0, wait_seconds=0)` → `{mails:[{id,thread_id,subject,body,attachments,at}]}` (wait ≤ 120).
+- `send_mail` and `ask` gain `mailbox=""` and `reply_to=0`.
+
+Clients:
+- **Web:** sidebar section **Agents** (one row per mailbox with its unread count, hidden when there are none); a
+  mailbox view (its threads); a **Write** button (top bar and in a mailbox view) opening a compose panel: To (mailbox
+  picker), subject, Markdown body, attachments; Ctrl/⌘+Enter sends. In a mailbox thread the reply box writes back
+  to the agent. Settings → **Mailboxes**: list, rename display/description, choose the reader key, delete.
+- **Android:** drawer section **Agents** with unread counts, a mailbox screen (threads), a compose screen (To,
+  subject, body, attach a file), reply in mailbox threads. Hooks: `--es test_open mailbox:<name>|compose|compose:<name>`.
+
+Settled by the 0.3.0 build (where the text above left it open):
+- Every mail answer carries `mailbox`, `to_mailbox` and `reply_to` (null when unset); `choice` stays on your replies only.
+  `thread_count` appears only in `view=mailbox` rows. The MCP tool count for `send` keys is now seven.
+- `PUT` by a session or full key without `key_id` leaves the reader as it is (a new mailbox has none). `display` defaults
+  to the name in title case (`server-fixer` → "Server Fixer"); `display` ≤ 60 chars, `description` ≤ 300. A revoked
+  key stops being a reader (`key_id` becomes null). `open_mailbox` with a full key also makes that key the reader.
+  Deleting a mailbox keeps the name on its threads; a mailbox made later with the same name gets them back.
+- Status codes: bad name 400; unknown mailbox, `reply_to` mail or `thread_id` 404; a send key that doesn't read the
+  mailbox, or `reply_to` into a thread it may not write, 403; `thread_id` of another mailbox, `reply_to` together with
+  a different `mailbox`, or a `thread` string that belongs to another mailbox 409.
+- `mailbox` with a `thread` string that already exists: the thread joins the mailbox if it has none and was started by
+  the same key (or the caller is a session/full key), else 403. A send key posting by `thread` string into another
+  key's mailbox thread is refused (403); sends into threads without a mailbox behave exactly as before.
+- `POST /mailboxes/{name}/mails` with `thread_id` may leave `subject` empty: it becomes "Re: <the thread's first subject>".
+- `/inbox` returns at most 100 mails per call (page with `after`); read keys may use it only when they are the reader.
+  Mailbox `unread` counts your mails above the read cursor; `counts.mailboxes` lists every mailbox (0 included) and
+  counts unread, untrashed agent mails. `view=mailbox` includes archived mails, never trashed ones.
+- A `send` key may download attachments (`GET /attachments/{id}`) of mails it sent and of its mailboxes' threads.

@@ -14,3 +14,4 @@ android/dist
 *.apk
 *.jks
 .DS_Store
+.shots/

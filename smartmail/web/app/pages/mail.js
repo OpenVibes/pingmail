@@ -2,13 +2,15 @@
 // the hash moves between mail routes, so the list keeps its place when you open a mail.
 import * as api from "../api.js";
 import { h, el, icon, iconBtn, rel, when, toast, oops, copy, confirmBox, menu, plural, $ } from "../ui.js";
-import { state, on, senderById, setCounts } from "../store.js";
+import { state, on, senderById, setCounts, mailboxByName, boxLabel } from "../store.js";
 import { VIEWS, viewName, priorityEl, kindTag, fillTile, fits, patchMail, bulk, trashMail, restoreMail, deleteForever, snooze, fromName, summaryOf, clipIcon, refreshCounts } from "../parts.js";
 import { reader } from "./read.js";
+import { openCompose } from "./compose.js";
 
 const PAGE = 50;
 const wide = () => matchMedia("(min-width: 861px)").matches;
-const sameCtx = (a, b) => a && b && a.view === b.view && a.label === b.label && a.sender === b.sender && a.q === b.q;
+const sameCtx = (a, b) => a && b && a.view === b.view && a.label === b.label && a.sender === b.sender && a.q === b.q && a.mailbox === b.mailbox;
+const agentHref = (name) => "#/agent/" + encodeURIComponent(name);
 
 export function mailPage(main) {
   let ctx = null, items = [], done = false, loading = false, listSeq = 0, cursor = -1, rd = null;
@@ -23,7 +25,8 @@ export function mailPage(main) {
   const title = h("h1", { class: "l-title" });
   const sub = h("span", { class: "l-sub dim" });
   const refresh = iconBtn("refresh", "Refresh", () => loadList(true));
-  const head = h("div", { class: "l-head" }, idxBtn, h("label", { class: "pick" }, all), h("div", { class: "l-tt" }, title, sub), refresh);
+  const writeBtn = h("button", { type: "button", class: "btn small write-here", title: "Write to this agent", hidden: true, onclick: () => openCompose(ctx?.mailbox, (hash) => { location.hash = hash; }) }, icon("edit", 14), "Write");
+  const head = h("div", { class: "l-head" }, idxBtn, h("label", { class: "pick" }, all), h("div", { class: "l-tt" }, title, sub), writeBtn, refresh);
   const bulkBar = h("div", { class: "l-bulk", role: "toolbar", "aria-label": "Selected mails", hidden: true });
   const rows = h("div", { class: "rows", role: "listbox", "aria-label": "Mails", tabindex: "0" });
   const sentinel = h("div", { class: "sentinel" });
@@ -40,8 +43,11 @@ export function mailPage(main) {
   function idxItems() {
     const c = state.counts, active = activeHash();
     const n = { inbox: c.unread, needs: c.needs, starred: c.starred, snoozed: c.snoozed };
+    const boxN = c.mailboxes || {};
     return [
       ...VIEWS.map(([v, t, href]) => h("a", { href, class: "ix", "aria-current": active === href ? "page" : null }, h("span", {}, t), n[v] ? h("span", { class: "n" + (v === "needs" ? " needs" : "") }, n[v]) : null)),
+      state.mailboxes.length ? h("div", { class: "ix-head" }, "Agents") : null,
+      ...state.mailboxes.map((b) => { const href = agentHref(b.name); return h("a", { href, class: "ix lab agent", title: `${b.name}@agents`, "aria-current": active === href ? "page" : null }, h("span", {}, b.display), boxN[b.name] ? h("span", { class: "n needs" }, boxN[b.name]) : null); }),
       state.labels.length ? h("div", { class: "ix-head" }, "Labels") : null,
       ...state.labels.map((l) => { const href = "#/label/" + encodeURIComponent(l.name); return h("a", { href, class: "ix lab", "aria-current": active === href ? "page" : null }, h("span", {}, l.name), l.unread ? h("span", { class: "n" }, l.unread) : null); }),
     ];
@@ -49,7 +55,10 @@ export function mailPage(main) {
   function drawIdx() { idx.replaceChildren(...idxItems()); }
   function openIdxMenu(anchor) {
     const c = state.counts, n = { inbox: c.unread, needs: c.needs, starred: c.starred, snoozed: c.snoozed };
+    const boxN = c.mailboxes || {};
     menu(anchor, [...VIEWS.map(([v, t, href]) => ({ label: t, hint: n[v] ? String(n[v]) : "", run: () => { location.hash = href; } })),
+      state.mailboxes.length ? { head: "Agents" } : null,
+      ...state.mailboxes.map((b) => ({ label: b.display, hint: boxN[b.name] ? String(boxN[b.name]) : "", run: () => { location.hash = agentHref(b.name); } })),
       state.labels.length ? { head: "Labels" } : null,
       ...state.labels.map((l) => ({ label: l.name, hint: l.unread ? String(l.unread) : "", run: () => { location.hash = "#/label/" + encodeURIComponent(l.name); } }))]);
   }
@@ -58,6 +67,7 @@ export function mailPage(main) {
     if (ctx.q) return "#/search/" + encodeURIComponent(ctx.q);
     if (ctx.label) return "#/label/" + encodeURIComponent(ctx.label);
     if (ctx.sender) return "#/sender/" + ctx.sender;
+    if (ctx.mailbox) return agentHref(ctx.mailbox);
     return ctx.view === "inbox" ? "#/" : "#/v/" + ctx.view;
   }
 
@@ -66,18 +76,22 @@ export function mailPage(main) {
     if (ctx.q) return [`Search: ${ctx.q}`, ""];
     if (ctx.label) return [ctx.label, "Label"];
     if (ctx.sender) { const s = senderById(ctx.sender); return [s ? `${s.emoji ? s.emoji + " " : ""}${s.name}` : "Sender", "Sender"]; }
+    if (ctx.mailbox) return [boxLabel(ctx.mailbox), "Agent"];
     return [viewName(ctx.view), ""];
   }
   function drawHead() {
     const [t, kind] = ctxTitle();
     title.textContent = t;
     const c = state.counts;
-    sub.textContent = ctx.q || ctx.label || ctx.sender ? (kind ? kind + " · " : "") + plural(items.length, "mail") + (done ? "" : "+")
+    writeBtn.hidden = !ctx.mailbox || !mailboxByName(ctx.mailbox);
+    sub.title = ctx.mailbox ? mailboxByName(ctx.mailbox)?.description || "" : "";
+    sub.textContent = ctx.mailbox ? `${ctx.mailbox}@agents · ${plural(items.length, "thread")}${done ? "" : "+"}`
+      : ctx.q || ctx.label || ctx.sender ? (kind ? kind + " · " : "") + plural(items.length, "mail") + (done ? "" : "+")
       : ctx.view === "inbox" ? (c.unread ? `${c.unread} unread` : "All read")
       : ctx.view === "needs" ? (c.needs ? `${c.needs} waiting` : "Nothing waiting") : "";
   }
   function query(before) {
-    return api.qs({ view: ctx.view, label: ctx.label, sender: ctx.sender, q: ctx.q, limit: PAGE, before });
+    return api.qs({ view: ctx.view, mailbox: ctx.mailbox, label: ctx.label, sender: ctx.sender, q: ctx.q, limit: PAGE, before });
   }
   async function loadList(keepScroll) {
     const mine = ++listSeq; loading = true;
@@ -113,6 +127,7 @@ export function mailPage(main) {
     rows.querySelector(".l-empty")?.remove();
     if (items.length) return;
     const text = ctx.q ? ["No mail matches", "Try fewer words, a sender name or a label."]
+      : ctx.mailbox ? [`Nothing with ${boxLabel(ctx.mailbox)} yet`, "Press Write to send it your first mail. Its answers show up here."]
       : ({ inbox: ["Inbox zero", "New mail from your agents, watchers and apps lands here."], needs: ["Nothing needs you", "When an agent asks something, or a mail is urgent, it shows up here."],
         starred: ["No starred mail", "Press s on a mail to keep it here."], snoozed: ["Nothing snoozed", "Snoozed mail comes back to the inbox on time."],
         archive: ["Archive is empty", ""], sent: ["No replies yet", "Your answers to agents show up here."], trash: ["Trash is empty", "Mail in Trash is deleted for good after a while."] })[ctx.view] || ["No mail here", ""];
@@ -142,10 +157,12 @@ export function mailPage(main) {
     r.querySelector(".sel").checked = sel.has(m.id);
     r.classList.toggle("picked", sel.has(m.id));
     const t = r.querySelector(".tile"); t.className = "tile"; fillTile(t, m.from);
-    r.querySelector(".who").textContent = fromName(m);
+    r.querySelector(".who").textContent = m.from?.kind === "user" && m.to_mailbox && !ctx?.mailbox ? `You → ${boxLabel(m.to_mailbox)}` : fromName(m);
     r.querySelector(".kind").replaceChildren(kindTag(m.from?.kind) || "");
-    r.querySelector(".cnt").textContent = m.count > 1 ? `×${m.count}` : "";
-    r.querySelector(".cnt").title = m.count > 1 ? `Sent ${m.count} times` : "";
+    const threaded = m.thread_count > 1;
+    r.querySelector(".cnt").textContent = threaded ? String(m.thread_count) : m.count > 1 ? `×${m.count}` : "";
+    r.querySelector(".cnt").title = threaded ? `${m.thread_count} mails in this thread` : m.count > 1 ? `Sent ${m.count} times` : "";
+    r.querySelector(".cnt").classList.toggle("tcount", threaded);
     const flags = r.querySelector(".flags");
     flags.replaceChildren(...[m.attachments?.length ? h("span", { class: "fl", title: plural(m.attachments.length, "attachment") }, clipIcon()) : null,
       m.starred ? h("span", { class: "fl star", title: "Starred" }, icon("star", 13, true)) : null].filter(Boolean));
@@ -304,6 +321,9 @@ export function mailPage(main) {
   }
 
   // ---- live ----
+  // a mailbox list has one row per thread, so any change in it is easiest to show by loading the list again
+  let reloadTimer = null;
+  const reloadSoon = () => { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => loadList(true), 300); };
   async function refetch(ids) {
     for (const id of ids) {
       try {
@@ -315,7 +335,11 @@ export function mailPage(main) {
   const offs = [
     on((type, d) => {
       if (type === "counts") { drawIdx(); drawHead(); }
-      else if (type === "labels") drawIdx();
+      else if (type === "labels" || type === "mailboxes") { drawIdx(); if (ctx) drawHead(); }
+      else if (ctx?.mailbox && (type === "mail" || type === "changed")) {
+        if (type === "mail" ? d.mail.mailbox === ctx.mailbox : d.some((id) => !(recent.get(id) > Date.now() - 3000))) reloadSoon();
+        if (rd && (type === "changed" || rd.hasThread(d.mail.thread_id))) rd.refresh();
+      }
       else if (type === "senders") { items.forEach((m) => fill(rowsById.get(m.id), m)); if (ctx?.sender) drawHead(); }
       else if (type === "mail") {
         const m = d.mail;
@@ -385,7 +409,7 @@ export function mailPage(main) {
 
   return {
     kind: "mail", update, keys,
-    dispose() { io.disconnect(); offs.forEach((f) => f()); rd?.dispose(); removeEventListener("resize", onResize); },
+    dispose() { io.disconnect(); offs.forEach((f) => f()); rd?.dispose(); clearTimeout(reloadTimer); removeEventListener("resize", onResize); },
   };
 }
 
@@ -396,5 +420,6 @@ export function ctxFromHash(hash) {
   if ((m = p.match(/^\/label\/(.+)$/))) return { view: "all", label: decodeURIComponent(m[1]) };
   if ((m = p.match(/^\/sender\/(\d+)$/))) return { view: "all", sender: m[1] };
   if ((m = p.match(/^\/search\/(.+)$/))) return { view: "all", q: decodeURIComponent(m[1]) };
+  if ((m = p.match(/^\/agent\/(.+)$/))) return { view: "mailbox", mailbox: decodeURIComponent(m[1]) };
   return { view: "inbox" };
 }

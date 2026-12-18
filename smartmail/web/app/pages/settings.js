@@ -1,7 +1,7 @@
 // Settings screen (#/settings): AI status, account, notifications, AI access (API keys + snippets), activity, trash.
 import * as api from "../api.js";
 import { h, icon, field, toggle, select, dialog, confirmBox, copy, toast, oops, ago, when } from "../ui.js";
-import { state, loadHealth, notifyWanted, setNotifyWanted } from "../store.js";
+import { state, loadHealth, loadMailboxes, notifyWanted, setNotifyWanted } from "../store.js";
 import { fromName, restoreMail, deleteForever, refreshCounts } from "../parts.js";
 
 const panel = (id, title, ...kids) => h("section", { class: "panel set", id: "s-" + id }, h("h2", {}, title), ...kids);
@@ -228,6 +228,50 @@ export async function settingsPage(main, params) {
     snipsHost);
   loadKeys();
 
+  // ---- Mailboxes (agents you can write to) ----
+  const boxesBox = h("div", {}, h("p", { class: "dim" }, "Loading…"));
+  async function loadBoxes() {
+    try {
+      const [boxes, { keys }] = await Promise.all([loadMailboxes(), api.get("/keys")]);
+      if (!alive) return;
+      const readerOpts = [["", "No reader key (only you and full keys)"], ...keys.map((k) => [String(k.id), `${k.name} · ${k.scope}`])];
+      boxesBox.replaceChildren(boxes.length ? h("ul", { class: "rows boxes" }, boxes.map((b) => {
+        const display = h("input", { type: "text", value: b.display, maxlength: 60, required: true, "aria-label": `Name shown for ${b.name}` });
+        const desc = h("input", { type: "text", value: b.description, maxlength: 300, placeholder: "What this agent does", "aria-label": `Description of ${b.name}` });
+        const reader = select(readerOpts, b.key_id == null ? "" : String(b.key_id), null, `Reader key of ${b.name}`);
+        const save = async () => {
+          try {
+            await api.put("/mailboxes/" + encodeURIComponent(b.name), { display: display.value.trim() || b.display, description: desc.value.trim(), key_id: reader.value ? Number(reader.value) : null });
+            toast(`Saved ${b.name}@agents`, "good"); loadBoxes();
+          } catch (e) { oops(e); }
+        };
+        return h("li", { class: "box-row" },
+          h("div", { class: "box-top" },
+            h("div", {}, h("a", { href: "#/agent/" + encodeURIComponent(b.name), class: "box-name" }, b.display), " ", h("span", { class: "mono dim small" }, `${b.name}@agents`),
+              h("div", { class: "dim small" }, `${b.threads} thread${b.threads === 1 ? "" : "s"}`, " · ", b.last_mail_at ? "last mail " + ago(b.last_mail_at) : "no mail yet",
+                b.unread ? ` · ${b.unread} not yet read by the agent` : "")),
+            h("button", { class: "btn small danger", type: "button", onclick: () => confirmBox("Delete this mailbox?", `${b.display} can't be written to anymore. Its threads and mails stay.`, "Delete", async () => { await api.del("/mailboxes/" + encodeURIComponent(b.name)); toast("Mailbox deleted", "good"); loadBoxes(); }) }, "Delete")),
+          h("div", { class: "grid2" }, field("Name shown", display), field("Reader key", reader, "The key that reads this mailbox.")),
+          field("Description", desc),
+          h("div", { class: "row" }, h("button", { class: "btn small", type: "button", onclick: save }, "Save")));
+      }))
+        : h("p", { class: "dim" }, "No mailboxes yet. An agent opens one with the MCP tool ", h("span", { class: "mono" }, "open_mailbox"), ", or make one below."));
+    } catch (e) { if (alive) boxesBox.replaceChildren(h("p", { class: "err" }, e.message)); }
+  }
+  const newName = h("input", { type: "text", required: true, placeholder: "trader", maxlength: 40, pattern: "[a-z0-9][a-z0-9-]*", "aria-label": "New mailbox name" });
+  const mailboxes = panel("mailboxes", "Mailboxes",
+    h("p", { class: "dim" }, "Agents you can write to. Each mailbox is read by one API key; its agent answers in the same thread."),
+    boxesBox,
+    h("form", { class: "row-inline slim", onsubmit: async (e) => {
+      e.preventDefault();
+      const name = newName.value.trim().toLowerCase();
+      if (!name) return;
+      try { await api.put("/mailboxes/" + encodeURIComponent(name), {}); newName.value = ""; toast(`Made ${name}@agents`, "good"); loadBoxes(); } catch (x) { oops(x); }
+    } }, newName, h("button", { class: "btn", type: "submit" }, icon("plus", 14), "New mailbox")),
+    h("p", { class: "dim small" }, "An agent with a send key claims a mailbox and reads it with ",
+      h("span", { class: "mono" }, "GET /api/v1/mailboxes/<name>/inbox?wait=60"), ", then answers with ", h("span", { class: "mono" }, "reply_to"), "."));
+  loadBoxes();
+
   // ---- Activity log ----
   const actBox = h("div", {}, h("p", { class: "dim" }, "Loading…"));
   const activity = panel("activity", "Activity log", actBox);
@@ -261,7 +305,7 @@ export async function settingsPage(main, params) {
     trashBox);
   loadTrash();
 
-  body.append(account, notifications, ai, activity, trash);
+  body.append(account, notifications, ai, mailboxes, activity, trash);
 
   const sec = params?.get("section");
   if (sec) {

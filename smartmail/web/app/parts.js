@@ -31,9 +31,10 @@ export function fillTile(t, from, s = senderByName(from?.name)) {
 }
 
 export const isSnoozed = (m) => m.snoozed_until && Date.parse(m.snoozed_until) > Date.now();
-// Does a mail belong in a list? (ctx = {view, label, sender, q}). Search lists can't be judged here: null.
+// Does a mail belong in a list? (ctx = {view, label, sender, q, mailbox}). Search and mailbox lists can't be judged here: null.
 export function fits(m, ctx) {
   if (ctx.q) return null;
+  if (ctx.mailbox) return m.trashed_at ? false : null;   // one row per thread: the list reloads instead
   const inbox = !m.archived && !m.trashed_at && !isSnoozed(m) && m.from?.kind !== "user";
   let ok = {
     inbox, needs: inbox && ((m.needs_reply && !m.replied) || (!m.read_at && m.priority === "urgent")),

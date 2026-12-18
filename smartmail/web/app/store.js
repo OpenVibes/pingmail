@@ -4,8 +4,8 @@ import * as api from "./api.js";
 import { $, toast } from "./ui.js";
 
 export const state = {
-  me: null, counts: { inbox: 0, unread: 0, needs: 0, starred: 0, snoozed: 0 },
-  labels: [], senders: [], health: null, live: false, lastList: "#/",
+  me: null, counts: { inbox: 0, unread: 0, needs: 0, starred: 0, snoozed: 0, mailboxes: {} },
+  labels: [], senders: [], mailboxes: [], health: null, live: false, lastList: "#/",
 };
 const subs = new Set();
 export const on = (fn) => { subs.add(fn); return () => subs.delete(fn); };
@@ -16,6 +16,9 @@ export function setCounts(c) {
   const before = JSON.stringify(state.counts);
   state.counts = { ...state.counts, ...c };
   if (JSON.stringify(state.counts) !== before) { chrome(); emit("counts", state.counts); }
+  // a mailbox was made or deleted somewhere: fetch the list again
+  const names = Object.keys(state.counts.mailboxes || {}).sort().join(",");
+  if (state.me && names !== state.mailboxes.map((b) => b.name).sort().join(",")) loadMailboxes().catch(() => {});
 }
 function chrome() {
   const n = state.counts.unread || 0;
@@ -29,6 +32,9 @@ export async function loadLabels() { state.labels = (await api.get("/labels")).l
 export function refreshLabelsSoon() { clearTimeout(labelsTimer); labelsTimer = setTimeout(() => loadLabels().catch(() => {}), 400); }
 export async function loadSenders() { state.senders = (await api.get("/senders")).senders || []; emit("senders"); }
 export const senderByName = (name) => state.senders.find((s) => s.name === name);
+export async function loadMailboxes() { state.mailboxes = (await api.get("/mailboxes")).mailboxes || []; emit("mailboxes"); return state.mailboxes; }
+export const mailboxByName = (name) => state.mailboxes.find((b) => b.name === name);
+export const boxLabel = (name) => mailboxByName(name)?.display || name;
 export const senderById = (id) => state.senders.find((s) => String(s.id) === String(id));
 export async function loadHealth() { try { state.health = await (await fetch("/api/v1/health")).json(); } catch { state.health = null; } emit("health"); return state.health; }
 

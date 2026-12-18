@@ -21,6 +21,7 @@ class Actor:
     via: str                    # web | api | mcp | watcher | system
     key_id: int | None = None
     key_name: str | None = None
+    scope: str = "full"         # the key's scope: send keys may only touch their own mailboxes and threads
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,7 @@ class Ctx:
     @property
     def actor(self) -> Actor:
         if self.token["kind"] == "key":
-            return Actor(self.token["name"] or "API key", "api", self.token["id"], self.token["name"])
+            return Actor(self.token["name"] or "API key", "api", self.token["id"], self.token["name"], self.scope)
         return Actor(self.user.get("name") or self.user["email"], "web")
 
 

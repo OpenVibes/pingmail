@@ -78,7 +78,7 @@ def test_views_counts_fts_bulk_and_trash(owner: TestClient, clock: Clock) -> Non
     owner.patch(f"/api/v1/mails/{m_low['id']}", json={"starred": True}, headers=H)
 
     inbox = owner.get("/api/v1/mails?view=inbox").json()
-    assert inbox["counts"] == {"inbox": 3, "unread": 3, "needs": 2, "starred": 1, "snoozed": 1}
+    assert inbox["counts"] == {"inbox": 3, "unread": 3, "needs": 2, "starred": 1, "snoozed": 1, "mailboxes": {}}
     assert {m["id"] for m in inbox["mails"]} == {m_urg["id"], m_need["id"], m_low["id"]}
 
     needs = owner.get("/api/v1/mails?view=needs").json()
