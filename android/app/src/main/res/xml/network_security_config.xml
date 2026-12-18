@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Smart Mail servers answer plain HTTP on a Tailscale address; WireGuard encrypts the tailnet. -->
+<!-- Ping Mail servers answer plain HTTP on a Tailscale address; WireGuard encrypts the tailnet. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

@@ -282,7 +282,7 @@ def seed(app: Any) -> str:
          "CI build #214 green on main",
          "Lint, typecheck, and 128 tests passed in 41s. Artifact published to local registry.",
          [], True, False),
-        (19.0, app_actor, "Smart Mail", "system", "low", ["digest"],
+        (19.0, app_actor, "Ping Mail", "system", "low", ["digest"],
          "Daily digest · yesterday (5 unread)",
          "Yesterday's unread updates:\n\n- **Nightly backup**: Snapshot completed cleanly (12.1 GB).\n- **Release watcher**: 2 minor releases (sqlite-vec, uvicorn).\n- **Hacker News: self-hosted**: 2 homelab articles matched your filter.",
          [], False, False),
@@ -382,7 +382,7 @@ def seed(app: Any) -> str:
         "Uptime": "📡",
         "Hacker News: self-hosted": "📰",
         "Home server": "🖥️",
-        "Smart Mail": "📬",
+        "Ping Mail": "📬",
     }
     for sname, em in emojis.items():
         db.x("UPDATE senders SET emoji=? WHERE user_id=? AND name=?", (em, uid, sname))
@@ -416,7 +416,7 @@ def run_demo(port: int = 8771) -> int:
         app = create_app(settings)
         demo_key = seed(app)
         print(
-            f"Smart Mail demo on http://127.0.0.1:{port}/app/  (landing: http://127.0.0.1:{port}/)\n"
+            f"Ping Mail demo on http://127.0.0.1:{port}/app/  (landing: http://127.0.0.1:{port}/)\n"
             f"Sign in with {EMAIL} / {PASSWORD}\n"
             f"Demo send key: {demo_key}\n"
             f"Live demo tick: {tick_s}s (set SMARTMAIL_DEMO_TICK=0 to disable). Ctrl+C to stop.",

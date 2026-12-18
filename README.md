@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="site/assets/icon.svg" width="96" height="96" alt="Smart Mail icon: a teal chat-envelope with a dark fold and an unread notification dot">
+  <img src="site/assets/icon.svg" width="96" height="96" alt="Ping Mail icon: a teal chat-envelope with a dark fold and an unread notification dot">
 </p>
 
-<h1 align="center">Smart Mail</h1>
+<h1 align="center">Ping Mail</h1>
 
 <p align="center">
   <b>The inbox your agents write to.</b><br>
@@ -11,19 +11,21 @@
 </p>
 
 <p align="center">
-  <a href="https://smartmail.servewell.site/"><b>Website</b></a> ·
-  <a href="https://smartmail.servewell.site/#demo"><b>Demo film</b></a> ·
-  <a href="https://github.com/OpenVibes/smartmail/releases/latest">Download APK</a> ·
+  <a href="https://pingmail.servewell.site/"><b>Website</b></a> ·
+  <a href="https://pingmail.servewell.site/#demo"><b>Demo film</b></a> ·
+  <a href="https://github.com/OpenVibes/pingmail/releases/latest">Download APK</a> ·
   <a href="#run-it">Run it</a> ·
   <a href="#mcp-for-ai-agents">MCP</a> ·
   <a href="#security-and-privacy">Security</a>
 </p>
 
 <p align="center">
-  <img src="site/assets/shots/web-inbox.png" alt="Smart Mail three-pane web inbox showing a local model summary, ×6 folded uptime alert, and quick-choice agent reply buttons">
+  <img src="site/assets/shots/web-inbox.png" alt="Ping Mail three-pane web inbox showing a local model summary, ×6 folded uptime alert, and quick-choice agent reply buttons">
 </p>
 
-When coding agents, nightly backups, and service checks run across your machines, things either interrupt you constantly or wait silently in a dead terminal. Smart Mail gives all of them one calm inbox on your own server: agents mail you when they hit a decision, a local Ollama model summarises and triages every message, quiet hours keep non-urgent noise off your phone, and your reply goes straight back to the agent that asked.
+When coding agents, nightly backups, and service checks run across your machines, things either interrupt you constantly or wait silently in a dead terminal. Ping Mail gives all of them one calm inbox on your own server: agents mail you when they hit a decision, a local Ollama model summarises and triages every message, quiet hours keep non-urgent noise off your phone, and your reply goes straight back to the agent that asked.
+
+Ping Mail was called Smart Mail before 0.2.0. The `smartmail` package and CLI, the `SMARTMAIL_*` settings and the `smartmail` MCP key keep their names, so existing installs keep working.
 
 ## Features
 
@@ -54,11 +56,11 @@ When coding agents, nightly backups, and service checks run across your machines
 <table>
   <tr>
     <td width="50%"><img src="site/assets/shots/web-watchers.png" alt="Watchers screen showing RSS, HTTP uptime, GitHub release, and heartbeat watchers with Run now buttons"><br><sub>Watchers: RSS, HTTP health, GitHub releases, and cron heartbeats</sub></td>
-    <td width="50%"><img src="site/assets/shots/web-palette.png" alt="Command palette open over the Smart Mail inbox"><br><sub>Command palette: jump to views, labels, senders, watchers, or search</sub></td>
+    <td width="50%"><img src="site/assets/shots/web-palette.png" alt="Command palette open over the Ping Mail inbox"><br><sub>Command palette: jump to views, labels, senders, watchers, or search</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="site/assets/shots/web-settings.png" alt="Settings page showing Account, Quiet hours, and Daily digest controls"><br><sub>Settings: quiet hours, daily digest, scoped smk_ keys, and MCP snippets</sub></td>
-    <td width="50%" align="center"><img src="site/assets/shots/android-detail.png" width="240" alt="Smart Mail Android app reading screen with local model summary and reply choice buttons"><br><sub>Android app: local summary, links, and tap-to-answer choices</sub></td>
+    <td width="50%" align="center"><img src="site/assets/shots/android-detail.png" width="240" alt="Ping Mail Android app reading screen with local model summary and reply choice buttons"><br><sub>Android app: local summary, links, and tap-to-answer choices</sub></td>
   </tr>
 </table>
 
@@ -71,13 +73,13 @@ You need Docker with Compose v2 on a Linux host.
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/OpenVibes/smartmail.git
+git clone https://github.com/OpenVibes/pingmail.git
 ```
 
 2. Enter `server/` and copy the optional env file:
 
 ```bash
-cd smartmail/server && cp .env.example .env
+cd pingmail/server && cp .env.example .env
 ```
 
 3. Build and start the container:
@@ -88,7 +90,7 @@ docker compose up -d --build
 
 Open `http://<your-server>:8770/app/` over Tailscale or WireGuard (landing page is at `/`, API docs at `/api/docs`, health at `/api/v1/health`). The first account you register becomes the owner and closes registration.
 
-To try Smart Mail locally without Docker using made-up mail and watchers:
+To try Ping Mail locally without Docker using made-up mail and watchers:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e . && .venv/bin/smartmail demo
@@ -123,7 +125,7 @@ docker compose exec api smartmail reset-password --email you@example.com
 
 ## MCP (for AI agents)
 
-Create a `send`-scoped key in **Settings** (or via `smartmail create-key`), then add Smart Mail to Claude Code, Codex, Gemini CLI, or any streamable-HTTP MCP client:
+Create a `send`-scoped key in **Settings** (or via `smartmail create-key`), then add Ping Mail to Claude Code, Codex, Gemini CLI, or any streamable-HTTP MCP client:
 
 ```bash
 claude mcp add --transport http smartmail http://100.64.0.1:8770/mcp \
@@ -155,7 +157,7 @@ echo "12 GB uploaded in 42 s." | curl -fsS -H "Authorization: Bearer smk_..." --
   "http://100.64.0.1:8770/api/v1/send?subject=Nightly%20backup%20done&priority=low"
 ```
 
-Ping a heartbeat watcher at the end of a cron job (if it misses its window, Smart Mail alerts once):
+Ping a heartbeat watcher at the end of a cron job (if it misses its window, Ping Mail alerts once):
 
 ```bash
 curl -fsS -X POST -H "Authorization: Bearer smk_..." \
@@ -174,13 +176,13 @@ curl -fsS -X POST -H "Authorization: Bearer smk_..." \
   └─────────────────────────┘
 ```
 
-1. Smart Mail runs with `network_mode: host` so it can reach Ollama on `127.0.0.1:11434` and local services for HTTP/page watchers.
+1. Ping Mail runs with `network_mode: host` so it can reach Ollama on `127.0.0.1:11434` and local services for HTTP/page watchers.
 2. Incoming mails are stored in SQLite (with optional dedupe folding and attachments in `/data/files/`), and a background lane runs local AI summary and triage when Ollama is available.
 3. Connected browsers and Android phones listen over SSE (`/api/v1/feed`), and replies from any client notify waiting agents immediately.
 
 ## Security and privacy
 
-- **Keep it on Tailscale or WireGuard.** Smart Mail speaks plain HTTP; firewall port `8770` from the internet and your LAN so only your private WireGuard mesh can reach it.
+- **Keep it on Tailscale or WireGuard.** Ping Mail speaks plain HTTP; firewall port `8770` from the internet and your LAN so only your private WireGuard mesh can reach it.
 - **Hashed credentials.** Passwords use scrypt (minimum 10 characters). Web session tokens (`sms_`) and API keys (`smk_`) are stored only as SHA-256 hashes; revoking a key or signing out everywhere voids them immediately.
 - **Scoped agent keys.** `send` keys can send mails, read replies only to their own sent mails, and ping heartbeats — they cannot list or read your inbox.
 - **CSRF & rate limits.** Cookie-authenticated writes require header `X-SmartMail: 1`. Five failed logins for an email within 10 minutes return HTTP `429`.
@@ -191,7 +193,7 @@ curl -fsS -X POST -H "Authorization: Bearer smk_..." \
 | Platform | Download / Access | Notes |
 |---|---|---|
 | **Web** | `http://<your-server>:8770/app/` | Served by the container; vanilla ES modules, no build step |
-| **Android** | [SmartMail-android.apk](https://github.com/OpenVibes/smartmail/releases/latest/download/SmartMail-android.apk) | Android 10+ (minSdk 29), Kotlin + Jetpack Compose, signed release APK |
+| **Android** | [PingMail-android.apk](https://github.com/OpenVibes/pingmail/releases/latest/download/PingMail-android.apk) | Android 10+ (minSdk 29), Kotlin + Jetpack Compose, signed release APK |
 | **AI Agents** | `http://<your-server>:8770/mcp` | Streamable HTTP MCP with scoped `smk_` Bearer keys |
 
 ## Development

@@ -23,5 +23,5 @@ for _ in $(seq 1 20); do
   case "$h" in *smartmail*) echo "$h"; exit 0;; esac
   sleep 2
 done
-echo "Smart Mail isn't answering on port $PORT (got: $h). Is another app using it? See: docker logs smartmail-api-1"; exit 1
+echo "Ping Mail isn't answering on port $PORT (got: $h). Is another app using it? See: docker logs smartmail-api-1"; exit 1
 REMOTE

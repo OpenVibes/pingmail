@@ -23,7 +23,7 @@ from .db import Forbidden, SmartMailError
 from .deps import Actor
 from .store import Store
 
-INSTRUCTIONS = """Smart Mail is the user's self-hosted inbox that agents, watchers and apps write to.
+INSTRUCTIONS = """Ping Mail is the user's self-hosted inbox that agents, watchers and apps write to.
 - Use `send_mail` for updates the user should see later (a finished job, a summary, news). Reserve `urgent` strictly for things that are broken or blocked right now.
 - Use `ask` when you need a decision or answer from the user (optionally with short `choices`). Wait at most 120 seconds, or call `get_replies` later instead of waiting longer.
 - Use `ping_watcher` to report a heartbeat.
@@ -232,7 +232,7 @@ class McpAuth:
 
 def _build_mcp(tools: Tools, scope_name: str) -> FastMCP:
     mcp = FastMCP(
-        name="Smart Mail",
+        name="Ping Mail",
         instructions=INSTRUCTIONS,
         stateless_http=True,
         streamable_http_path="/",

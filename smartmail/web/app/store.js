@@ -19,7 +19,7 @@ export function setCounts(c) {
 }
 function chrome() {
   const n = state.counts.unread || 0;
-  document.title = n ? `(${n}) Smart Mail` : "Smart Mail";
+  document.title = n ? `(${n}) Ping Mail` : "Ping Mail";
   const fav = $("#fav"), href = state.counts.needs > 0 ? "icon.svg" : "icon-plain.svg";
   if (fav && fav.getAttribute("href") !== href) fav.setAttribute("href", href);
 }
@@ -81,4 +81,4 @@ function connect() {
 export function startLive() { if (running) return; running = true; connect(); }
 export function stopLive() { running = false; es?.close(); es = null; clearInterval(poll); poll = null; clearTimeout(retry); state.live = false; }
 addEventListener("visibilitychange", () => { if (!document.hidden && running && !es) { clearTimeout(retry); wait = 1000; connect(); } });
-export const resetChrome = () => { document.title = "Smart Mail"; const f = $("#fav"); if (f) f.setAttribute("href", "icon-plain.svg"); };
+export const resetChrome = () => { document.title = "Ping Mail"; const f = $("#fav"); if (f) f.setAttribute("href", "icon-plain.svg"); };

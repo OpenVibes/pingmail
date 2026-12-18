@@ -141,7 +141,7 @@ class LiveService : Service() {
     private fun ongoing(text: String) = NotificationCompat.Builder(this, CH_LIVE)
         .setSmallIcon(R.drawable.ic_stat_smartmail)
         .setColor(ACCENT)
-        .setContentTitle("Smart Mail · Live")
+        .setContentTitle("Ping Mail · Live")
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -208,7 +208,7 @@ class ActionReceiver : BroadcastReceiver() {
             try {
                 val api = Store(context).api()
                 if (api == null) {
-                    Notify.done(context, mailId, "Not signed in", "Open Smart Mail to sign in.", ok = false)
+                    Notify.done(context, mailId, "Not signed in", "Open Ping Mail to sign in.", ok = false)
                     return@launch
                 }
                 when (action) {

@@ -1,6 +1,6 @@
-# Smart Mail contract (v1)
+# Ping Mail contract (v1)
 
-Smart Mail: a self-hosted inbox that your agents, watchers and apps write to. Anything that needs you
+Ping Mail: a self-hosted inbox that your agents, watchers and apps write to. Anything that needs you
 (an agent waiting on a question, a job that finished, a watcher that found news, a service that went
 down) lands here as a mail, gets triaged by a local model, and reaches your phone by priority.
 You can reply, and the agent that asked reads your answer.
@@ -204,7 +204,7 @@ processes each new mail whose body is over 280 characters or whose priority is `
 `{summary (one sentence ≤ 140 chars), labels (≤ 3 lowercase words), priority}`, stored in `mail.ai`. Labels from the model
 are added to the mail's labels only if that label already exists in the mailbox (no label sprawl). The daily digest is
 written by the same model from the subjects + summaries of yesterday's unread normal/low mail (one mail,
-`from:{kind:"system",name:"Smart Mail"}`, label `digest`, priority low). If Ollama is down, mails arrive untouched and
+`from:{kind:"system",name:"Ping Mail"}`, label `digest`, priority low). If Ollama is down, mails arrive untouched and
 the digest falls back to a plain list. Never block a send on the model.
 
 ## MCP (`/mcp`, streamable HTTP, Bearer API key, `mcp<2`)

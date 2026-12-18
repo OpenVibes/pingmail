@@ -17,7 +17,7 @@ import java.util.Locale
 // ------------------------------------------------------------------ server address
 
 /**
- * What the user typed → a base URL ending in "/", or null when it can't be a Smart Mail server.
+ * What the user typed → a base URL ending in "/", or null when it can't be a Ping Mail server.
  * "100.64.0.1:8770" → "http://100.64.0.1:8770/". No user info, path, query or other schemes.
  */
 fun serverUrl(typed: String): String? {

@@ -8,7 +8,7 @@ function card(title, text, fields, label, submit, ...after) {
     e.preventDefault(); err.textContent = ""; btn.disabled = true;
     try { await submit(Object.fromEntries(new FormData(e.target))); } catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
   } },
-    h("div", { class: "gate-brand" }, h("img", { src: "icon.svg", alt: "", width: 28, height: 28 }), h("span", {}, "Smart Mail")),
+    h("div", { class: "gate-brand" }, h("img", { src: "icon.svg", alt: "", width: 28, height: 28 }), h("span", {}, "Ping Mail")),
     h("h1", {}, title),
     h("p", { class: "dim" }, text),
     ...fields, err, btn, ...after));
@@ -23,7 +23,7 @@ export function gate(authState, done) {
   const enter = async (r) => done(r.user);
   const join = (first) => card(
     first ? "Create the owner account" : "Create an account",
-    first ? "This is the first run. Create the owner account for your Smart Mail server." : "Create your own mailbox on this Smart Mail server.",
+    first ? "This is the first run. Create the owner account for your Ping Mail server." : "Create your own mailbox on this Ping Mail server.",
     [name(), email(), pass("new-password")],
     first ? "Create the owner account" : "Create account",
     async (v) => enter(await api.post("/auth/register", { name: v.name.trim(), email: v.email.trim(), password: v.password })),

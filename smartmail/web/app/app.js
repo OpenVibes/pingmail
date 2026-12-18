@@ -68,9 +68,9 @@ function buildTop() {
   }, icon("list", 20));
 
   top.replaceChildren(h("div", { class: "bar" },
-    h("a", { class: "brand", href: "#/", "aria-label": "Smart Mail" },
+    h("a", { class: "brand", href: "#/", "aria-label": "Ping Mail" },
       h("img", { src: "icon.svg", alt: "", width: 24, height: 24 }),
-      h("span", {}, "Smart Mail")),
+      h("span", {}, "Ping Mail")),
     h("nav", { "aria-label": "Primary" }, links),
     h("label", { class: "search" }, icon("search", 15), q, h("kbd", {}, "/")),
     meBtn,
@@ -159,7 +159,7 @@ export async function render() {
       if (mine !== seq) return;
       if (e.status && e.status !== 401) {
         main.replaceChildren(h("div", { class: "lonely" },
-          h("h1", {}, "Can't open Smart Mail"),
+          h("h1", {}, "Can't open Ping Mail"),
           h("p", { class: "dim" }, e.message),
           h("button", { class: "btn", onclick: () => render() }, "Try again")));
         return;

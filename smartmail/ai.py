@@ -282,10 +282,10 @@ class AILane:
                 "subject": f"Daily digest · {yday_str} ({len(rows)} unread)",
                 "body": body,
                 "priority": "low",
-                "sender": "Smart Mail",
+                "sender": "Ping Mail",
                 "labels": ["digest"],
                 "dedupe": f"digest:{today_str}",
-            }, Actor("Smart Mail", "system"), system=True)
+            }, Actor("Ping Mail", "system"), system=True)
         )
         return res["mail"]
 

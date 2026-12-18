@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build the Smart Mail Android app.
+# Build the Ping Mail Android app.
 #   ./build.sh test      JVM unit tests
-#   ./build.sh debug     debug APK (test hooks on)  -> dist/SmartMail-<ver>-debug.apk
-#   ./build.sh release   tests + signed release APK -> dist/SmartMail-<ver>.apk
+#   ./build.sh debug     debug APK (test hooks on)  -> dist/PingMail-<ver>-debug.apk
+#   ./build.sh release   tests + signed release APK -> dist/PingMail-<ver>.apk
 set -euo pipefail
 cd "$(dirname "$0")"
 export JAVA_HOME="${JAVA_HOME:-$HOME/.local/opt/jdk-21}"
@@ -16,12 +16,12 @@ mkdir -p dist
 case "${1:-}" in
   test)    "$GRADLE" --no-daemon -q :app:testDebugUnitTest && echo "unit tests passed" ;;
   debug)   "$GRADLE" --no-daemon -q :app:assembleDebug
-           cp app/build/outputs/apk/debug/app-debug.apk "dist/SmartMail-$VERSION-debug.apk"
-           echo "dist/SmartMail-$VERSION-debug.apk" ;;
+           cp app/build/outputs/apk/debug/app-debug.apk "dist/PingMail-$VERSION-debug.apk"
+           echo "dist/PingMail-$VERSION-debug.apk" ;;
   release) [ -f keystore/keystore.properties ] || { echo "missing keystore/keystore.properties"; exit 1; }
            "$GRADLE" --no-daemon -q :app:testDebugUnitTest :app:assembleRelease
-           cp app/build/outputs/apk/release/app-release.apk "dist/SmartMail-$VERSION.apk"
-           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "dist/SmartMail-$VERSION.apk"
-           echo "dist/SmartMail-$VERSION.apk" ;;
+           cp app/build/outputs/apk/release/app-release.apk "dist/PingMail-$VERSION.apk"
+           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "dist/PingMail-$VERSION.apk"
+           echo "dist/PingMail-$VERSION.apk" ;;
   *) echo "usage: $0 test|debug|release"; exit 2 ;;
 esac

@@ -517,7 +517,7 @@ private fun InboxDrawer(
                 .padding(vertical = 12.dp)
         ) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
-                Text("Smart Mail", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = C.text)
+                Text("Ping Mail", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = C.text)
                 Spacer(Modifier.height(2.dp))
                 Text(model.store.email.ifEmpty { model.store.server }, fontSize = 12.5.sp, color = C.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

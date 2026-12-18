@@ -646,7 +646,7 @@ class Store:
             if ids:
                 q = ",".join("?" * len(ids))
                 self.db.x(f"UPDATE mails SET archived=1 WHERE id IN ({q})", ids)
-                self.log(u["id"], Actor("Smart Mail", "system"), "archive", None, f"Auto-archived {len(ids)} old low-priority mail")
+                self.log(u["id"], Actor("Ping Mail", "system"), "archive", None, f"Auto-archived {len(ids)} old low-priority mail")
                 self.changed(u["id"], ids)
                 total += len(ids)
         return total

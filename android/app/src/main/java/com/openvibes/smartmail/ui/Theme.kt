@@ -10,7 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Calm dark palette matching the Smart Mail web app: flat surfaces, crisp lines, no gradients or glows. */
+/** Calm dark palette matching the Ping Mail web app: flat surfaces, crisp lines, no gradients or glows. */
 object C {
     val bg = Color(0xFF0B0F10)
     val surface = Color(0xFF121718)

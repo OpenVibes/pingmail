@@ -167,13 +167,13 @@ fun SignInScreen(
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground),
-                    contentDescription = "Smart Mail",
+                    contentDescription = "Ping Mail",
                     modifier = Modifier.size(42.dp),
                 )
             }
             Spacer(Modifier.width(12.dp))
             Column {
-                Text("Smart Mail", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = C.text)
+                Text("Ping Mail", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = C.text)
                 Text("The inbox your agents write to.", fontSize = 13.sp, color = C.muted)
             }
         }
@@ -345,7 +345,7 @@ private fun NotificationPermissionStep(
         Text("Turn on notifications", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = C.text)
         Spacer(Modifier.height(10.dp))
         Text(
-            "Smart Mail alerts you by priority when an agent is blocked or waiting on a question, and lets you reply straight from the notification.",
+            "Ping Mail alerts you by priority when an agent is blocked or waiting on a question, and lets you reply straight from the notification.",
             color = C.muted,
             fontSize = 15.sp,
             lineHeight = 22.sp,

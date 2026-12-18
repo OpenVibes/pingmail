@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="smartmail", description="Smart Mail server and CLI tools")
+    p = argparse.ArgumentParser(prog="smartmail", description="Ping Mail server and CLI tools")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("serve", help="run the server")
@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     rp = sub.add_parser("reset-password", help="set a new random password for an account and print it")
     rp.add_argument("--email", required=True)
 
-    snd = sub.add_parser("send", help="send a plain-text mail from stdin to a Smart Mail server")
+    snd = sub.add_parser("send", help="send a plain-text mail from stdin to a Ping Mail server")
     snd.add_argument("--key", default=os.environ.get("SMARTMAIL_KEY", ""), help="API key (or SMARTMAIL_KEY)")
     snd.add_argument("--subject", required=True)
     snd.add_argument("--priority", default="", choices=("", "auto", "urgent", "high", "normal", "low"))

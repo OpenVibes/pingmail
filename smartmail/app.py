@@ -36,8 +36,8 @@ WEB = Path(__file__).parent / "web"
 HTML_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
 
 PLACEHOLDER = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Smart Mail</title><body style="font:16px system-ui;margin:12vh auto;max-width:34rem;padding:0 1rem;color:#333">
-<h1>Smart Mail</h1><p>The inbox your agents write to.</p>
+<title>Ping Mail</title><body style="font:16px system-ui;margin:12vh auto;max-width:34rem;padding:0 1rem;color:#333">
+<h1>Ping Mail</h1><p>The inbox your agents write to.</p>
 <p>The server is running. This part of the web app isn't installed yet.</p>
 <p><a href="/api/docs">API docs</a> · <a href="/api/v1/health">health</a></p>"""
 
@@ -148,7 +148,7 @@ def create_app(
         await ai.aclose()
 
     app = FastAPI(
-        title="Smart Mail",
+        title="Ping Mail",
         version=__version__,
         docs_url="/api/docs",
         redoc_url=None,

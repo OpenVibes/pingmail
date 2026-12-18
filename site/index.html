@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Smart Mail — The inbox your agents write to.</title>
+  <title>Ping Mail — The inbox your agents write to.</title>
   <meta name="description" content="A self-hosted inbox for everything on your server that needs you: AI agent questions with quick-reply choices, local Ollama triage, built-in watchers, MCP server, and native Android.">
   <meta name="theme-color" content="#0B0F10">
-  <meta property="og:title" content="Smart Mail — The inbox your agents write to.">
+  <meta property="og:title" content="Ping Mail — The inbox your agents write to.">
   <meta property="og:description" content="Agents ask, local AI triages, watchers alert, and your replies go straight back to the agent that asked. Tailnet-only, MIT licensed.">
-  <meta property="og:image" content="https://smartmail.servewell.site/assets/shots/web-inbox.png">
+  <meta property="og:image" content="https://pingmail.servewell.site/assets/shots/web-inbox.png">
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -18,7 +18,7 @@
     <div class="nav-inner">
       <a class="brand" href="#">
         <img src="assets/icon.svg" width="28" height="28" alt="">
-        <span>Smart Mail</span>
+        <span>Ping Mail</span>
       </a>
       <nav class="nav-links" aria-label="Sections">
         <a href="#demo">Film</a>
@@ -28,7 +28,7 @@
         <a href="#install">Install</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn small ghost" href="https://github.com/OpenVibes/smartmail" aria-label="Smart Mail on GitHub">
+        <a class="btn small ghost" href="https://github.com/OpenVibes/pingmail" aria-label="Ping Mail on GitHub">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.13-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
           <span>GitHub</span>
         </a>
@@ -52,10 +52,10 @@
             write to.
           </h1>
           <p class="lede">
-            An AI agent hits a decision, a cron job fails, or a watched page changes. Smart Mail collects it on your own server, triages it with a local model, and delivers your reply straight back to the agent that asked.
+            An AI agent hits a decision, a cron job fails, or a watched page changes. Ping Mail collects it on your own server, triages it with a local model, and delivers your reply straight back to the agent that asked.
           </p>
           <div class="ctas">
-            <a class="btn primary" href="https://github.com/OpenVibes/smartmail/releases/latest/download/SmartMail-android.apk">Download Android APK</a>
+            <a class="btn primary" href="https://github.com/OpenVibes/pingmail/releases/latest/download/PingMail-android.apk">Download Android APK</a>
             <a class="btn secondary" href="#demo">Watch 62s film</a>
             <a class="btn ghost" href="#install">Install a server →</a>
           </div>
@@ -147,8 +147,8 @@
         <h2>Sixty seconds through the inbox.</h2>
         <p class="section-lede">Music-only product demo built from a throwaway demo server and the native Android app.</p>
         <div class="film-frame">
-          <video controls preload="metadata" playsinline poster="assets/SmartMail_demo_poster.jpg" width="1920" height="1080">
-            <source src="https://github.com/OpenVibes/smartmail/releases/latest/download/SmartMail_demo.mp4" type="video/mp4">
+          <video controls preload="metadata" playsinline poster="assets/PingMail_demo_poster.jpg" width="1920" height="1080">
+            <source src="https://github.com/OpenVibes/pingmail/releases/latest/download/PingMail_demo.mp4" type="video/mp4">
           </video>
         </div>
       </div>
@@ -233,7 +233,7 @@
 
         <figure class="stage" id="shot-stage">
           <div class="stage-frame is-web" id="stage-frame">
-            <img id="stage-img" src="assets/shots/web-inbox.png" width="2880" height="1800" loading="lazy" alt="Smart Mail web inbox showing three-pane layout, folded ×6 alert, local model summary, and quick-choice buttons">
+            <img id="stage-img" src="assets/shots/web-inbox.png" width="2880" height="1800" loading="lazy" alt="Ping Mail web inbox showing three-pane layout, folded ×6 alert, local model summary, and quick-choice buttons">
           </div>
           <figcaption id="stage-cap">Three-pane web inbox showing Local Model summary, ×6 folded Uptime alert, and quick-choice agent reply buttons.</figcaption>
         </figure>
@@ -256,7 +256,7 @@
           <div class="wire-line" aria-hidden="true"><span class="wire-pulse"></span></div>
           <div class="wire-node">
             <span class="wire-tag mono">:8770 · DOCKER + OLLAMA</span>
-            <h3>Smart Mail Server</h3>
+            <h3>Ping Mail Server</h3>
             <p>FastAPI + SQLite FTS5 stores mail and attachments, runs 5 watcher types, and triages with local Ollama.</p>
           </div>
           <div class="wire-line" aria-hidden="true"><span class="wire-pulse delay"></span></div>
@@ -297,8 +297,8 @@
             <div class="step-body">
               <h3>Clone the repository</h3>
               <div class="code-box">
-                <code class="mono">git clone https://github.com/OpenVibes/smartmail.git &amp;&amp; cd smartmail/server</code>
-                <button class="copy-btn" type="button" data-copy="git clone https://github.com/OpenVibes/smartmail.git && cd smartmail/server">Copy</button>
+                <code class="mono">git clone https://github.com/OpenVibes/pingmail.git &amp;&amp; cd pingmail/server</code>
+                <button class="copy-btn" type="button" data-copy="git clone https://github.com/OpenVibes/pingmail.git && cd pingmail/server">Copy</button>
               </div>
             </div>
           </div>
@@ -330,13 +330,13 @@
     </section>
 
     <!-- Closing Band -->
-    <section class="closing" aria-label="Get Smart Mail">
+    <section class="closing" aria-label="Get Ping Mail">
       <div class="container closing-inner">
         <h2>Stop babysitting terminals.</h2>
         <p>Let your agents work overnight, and answer only the moments that actually need you.</p>
         <div class="ctas center">
-          <a class="btn dark" href="https://github.com/OpenVibes/smartmail/releases/latest/download/SmartMail-android.apk">Download Android APK</a>
-          <a class="btn dark-outline" href="https://github.com/OpenVibes/smartmail">Read the code on GitHub</a>
+          <a class="btn dark" href="https://github.com/OpenVibes/pingmail/releases/latest/download/PingMail-android.apk">Download Android APK</a>
+          <a class="btn dark-outline" href="https://github.com/OpenVibes/pingmail">Read the code on GitHub</a>
         </div>
       </div>
     </section>
@@ -346,11 +346,11 @@
     <div class="container foot-inner">
       <div class="brand">
         <img src="assets/icon.svg" width="22" height="22" alt="">
-        <span>Smart Mail · MIT licensed · Part of OpenVibes</span>
+        <span>Ping Mail · MIT licensed · Part of OpenVibes</span>
       </div>
       <div class="foot-links">
-        <a href="https://github.com/OpenVibes/smartmail">GitHub</a>
-        <a href="https://github.com/OpenVibes/smartmail/releases/latest">Releases</a>
+        <a href="https://github.com/OpenVibes/pingmail">GitHub</a>
+        <a href="https://github.com/OpenVibes/pingmail/releases/latest">Releases</a>
         <a href="https://servewell.site/">Server Project</a>
       </div>
     </div>

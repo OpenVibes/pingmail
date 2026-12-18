@@ -115,7 +115,7 @@ def test_daily_digest_with_and_without_ollama(tmp_path: Path) -> None:
 
         dig = asyncio.run(app.state.ai.generate_digest_for_user(uid))
         assert dig is not None
-        assert dig["from"] == {"kind": "system", "name": "Smart Mail"}
+        assert dig["from"] == {"kind": "system", "name": "Ping Mail"}
         assert dig["priority"] == "low"
         assert dig["labels"] == ["digest"]
         assert "AI Digest" in dig["body"]

@@ -18,7 +18,7 @@ class ApiException(val code: Int, message: String) : IOException(message) {
     val signedOut get() = code == 401
 }
 
-/** Smart Mail's JSON API (`/api/v1/…`), authenticated with the session token as a bearer header. */
+/** Ping Mail's JSON API (`/api/v1/…`), authenticated with the session token as a bearer header. */
 class Api(val base: String, private val token: String?) {
 
     private fun url(path: String) = base.trimEnd('/') + "/api/v1" + path
@@ -58,7 +58,7 @@ class Api(val base: String, private val token: String?) {
             } catch (e: ApiException) {
                 throw e
             } catch (e: org.json.JSONException) {
-                throw ApiException(0, "That address answered, but not like a Smart Mail server")
+                throw ApiException(0, "That address answered, but not like a Ping Mail server")
             } catch (e: IOException) {
                 throw ApiException(0, "Can't reach the server. Is Tailscale on?")
             }

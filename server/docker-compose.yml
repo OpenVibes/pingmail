@@ -1,4 +1,4 @@
-# Smart Mail server. Settings go in server/.env (copy .env.example); the file is optional.
+# Ping Mail server. Settings go in server/.env (copy .env.example); the file is optional.
 name: smartmail
 services:
   api:
@@ -7,7 +7,7 @@ services:
       dockerfile: server/Dockerfile
     image: smartmail-api
     restart: unless-stopped
-    # Host networking lets Smart Mail reach Ollama on 127.0.0.1:11434 and local services for watchers.
+    # Host networking lets Ping Mail reach Ollama on 127.0.0.1:11434 and local services for watchers.
     # It listens on SMARTMAIL_BIND:SMARTMAIL_PORT (0.0.0.0:8770 by default) over plain HTTP. Keep it on a private
     # network such as Tailscale or WireGuard, and firewall port 8770 from the internet and the LAN.
     network_mode: host
