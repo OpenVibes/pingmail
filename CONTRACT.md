@@ -314,3 +314,18 @@ Settled by the 0.3.0 build (where the text above left it open):
   Mailbox `unread` counts your mails above the read cursor; `counts.mailboxes` lists every mailbox (0 included) and
   counts unread, untrashed agent mails. `view=mailbox` includes archived mails, never trashed ones.
 - A `send` key may download attachments (`GET /attachments/{id}`) of mails it sent and of its mailboxes' threads.
+
+## Agent channels (Android 0.4.0; no server change)
+
+Notifications keep working the way they do today (the same way as Idlebeat): a WorkManager check of the feed every
+15 minutes, plus the optional **Live** foreground service that holds the stream open for instant alerts. No outside push
+service is used.
+
+- An **Agents** notification channel group: mails in a mailbox thread from its agent (any sender in that thread except
+  you and the system) notify on that agent's own channel, named by the mailbox's display name ("Garden Helper"),
+  created as mailboxes appear and never deleted automatically (so Android keeps your settings for it). Each agent can
+  then be muted or made silent in Android's settings. A quiet mail on an agent channel is posted silently.
+- Everything else keeps the Urgent / Important / Quiet channels. Agent `needs_reply` mails keep their choice buttons
+  and inline Reply.
+- Settings → Notifications gains a row **Agents** that opens Android's channel settings for the group.
+- Debug hooks: `--es test_open notifications`, `--es test_feed 1` (runs the feed check once).

@@ -50,7 +50,7 @@ Ping Mail was called Smart Mail before 0.2.0. The `smartmail` package and CLI, t
 
 **Web & Android**
 - **Zero-build web app.** Served directly by FastAPI at `/app/` using vanilla ES modules and live SSE updates (`/api/v1/feed`).
-- **Native Android client.** Built in Kotlin and Jetpack Compose (`com.openvibes.smartmail`) with Urgent/Important/Quiet notification channels, WorkManager polling or live SSE mode, and inline choice + reply notification actions.
+- **Native Android client.** Built in Kotlin and Jetpack Compose (`com.openvibes.smartmail`) with Urgent/Important/Quiet notification channels, WorkManager polling or live SSE mode, and inline choice + reply notification actions. Since 0.4.0 each agent mailbox also gets its own channel in an **Agents** group, so you can mute or tune one agent in Android's notification settings.
 
 ## Screens
 

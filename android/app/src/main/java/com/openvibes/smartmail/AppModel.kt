@@ -287,7 +287,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun refreshMailboxes() {
         val api = api() ?: return
         viewModelScope.launch {
-            try { mailboxes = api.mailboxes() } catch (_: ApiException) { }
+            try {
+                mailboxes = api.mailboxes()
+                Notify.agentChannels(getApplication(), mailboxes.associate { it.name to it.display })
+            } catch (_: ApiException) { }
         }
     }
 
@@ -681,7 +684,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- debug test hooks
 
-    fun runTestHook(server: String?, email: String?, password: String?, open: String?, notifyMailId: Long) {
+    fun runTestHook(server: String?, email: String?, password: String?, open: String?, notifyMailId: Long, feed: Boolean = false) {
         viewModelScope.launch {
             if (!server.isNullOrBlank() && !email.isNullOrBlank() && !password.isNullOrBlank()) {
                 val url = serverUrl(server)
@@ -721,9 +724,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     }
                     "watchers" -> { goRoot(Screen.Watchers); refreshWatchers() }
                     "settings" -> { goRoot(Screen.Settings); refreshSettings() }
+                    "notifications" -> { goRoot(Screen.Settings); refreshSettings(); refreshMailboxes() }
                     "senders" -> { goRoot(Screen.Settings); open(Screen.Senders); refreshSenders() }
                 }
             }
+
+            // one round of the 15-minute check, now
+            if (feed) Feeds.poll(getApplication())
 
             if (notifyMailId > 0) {
                 val api = api() ?: return@launch

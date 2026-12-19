@@ -27,9 +27,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PeopleOutline
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -196,6 +198,38 @@ fun SettingsScreen(model: AppModel) {
                         Text("Per-sender mute and minimum priority", color = C.muted, fontSize = 12.5.sp)
                     }
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = C.faint)
+                }
+
+                HorizontalDivider(color = C.line)
+
+                // Agents: one Android channel per agent mailbox, tuned in Android's own settings
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val i = Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            try { context.startActivity(i) } catch (_: Exception) { }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = C.muted, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Agents", color = C.text, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            when (val n = model.mailboxes.size) {
+                                0 -> "Each agent mailbox gets its own channel. Mute one in Android settings."
+                                1 -> "1 agent on its own channel. Mute or tune it in Android settings."
+                                else -> "$n agents, each on its own channel. Mute or tune one in Android settings."
+                            },
+                            color = C.muted,
+                            fontSize = 12.5.sp,
+                        )
+                    }
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = C.faint, modifier = Modifier.size(16.dp))
                 }
 
                 model.settingsError?.let { err ->

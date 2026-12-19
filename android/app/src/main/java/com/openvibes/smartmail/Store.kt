@@ -10,6 +10,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import org.json.JSONObject
 
 /**
  * The server address, the session token (encrypted with an AES key that never leaves the Android Keystore),
@@ -64,6 +65,14 @@ class Store(context: Context) {
     var live: Boolean
         get() = prefs.getBoolean("live", false)
         set(v) = prefs.edit().putBoolean("live", v).apply()
+
+    /** Agent mailboxes seen so far, name → display name: names their channels when a mail arrives in the background. */
+    var agents: Map<String, String>
+        get() = try {
+            val o = JSONObject(prefs.getString("agents", "{}") ?: "{}")
+            o.keys().asSequence().associateWith { o.optString(it) }
+        } catch (e: Exception) { emptyMap() }
+        set(v) = prefs.edit().putString("agents", JSONObject(v).toString()).apply()
 
     var askedNotifications: Boolean
         get() = prefs.getBoolean("asked.notifications", false)

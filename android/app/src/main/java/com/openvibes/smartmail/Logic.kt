@@ -80,7 +80,11 @@ sealed class Action {
     data object Read : Action()
 }
 
-data class Plan(val channel: String, val title: String, val text: String, val group: String, val actions: List<Action>)
+/** [silent]: posted without sound (quiet mail on an agent's channel, whose importance is set once for all its mail). */
+data class Plan(
+    val channel: String, val title: String, val text: String, val group: String, val actions: List<Action>,
+    val silent: Boolean = false,
+)
 
 /** Android shows at most three buttons on a notification. */
 const val MAX_ACTIONS = 3
@@ -88,6 +92,7 @@ const val MAX_ACTIONS = 3
 /**
  * How one mail becomes a notification, or null when it shouldn't notify.
  * loud + urgent → Urgent, loud + anything else → Important, quiet → Quiet, none → nothing.
+ * An agent's mail in its mailbox thread goes to that agent's own channel instead (quiet ones silently).
  * Buttons, most useful first, capped at three: up to two quick answers and Reply when the sender waits,
  * then Archive and Mark read.
  */
@@ -111,8 +116,26 @@ fun planFor(mail: Mail, notify: String): Plan? {
         val gist = mail.gist.trim()
         if (gist.isNotEmpty() && gist != mail.subject) append('\n').append(gist)
     }
-    return Plan(channel, mail.from.name, text, "thread:${mail.threadId}", actions.take(MAX_ACTIONS))
+    val agent = isAgentMail(mail)
+    return Plan(
+        if (agent) agentChannel(mail.mailbox!!) else channel, mail.from.name, text, "thread:${mail.threadId}",
+        actions.take(MAX_ACTIONS), silent = agent && notify == "quiet",
+    )
 }
+
+// ------------------------------------------------------------------ agent channels
+
+const val GROUP_AGENTS = "agents"
+const val AGENT_CHANNEL_PREFIX = "agent:"
+
+fun agentChannel(mailbox: String) = AGENT_CHANNEL_PREFIX + mailbox
+
+/** A mail in a mailbox thread from its agent (not your own mail to it). */
+fun isAgentMail(m: Mail): Boolean = !m.mailbox.isNullOrBlank() && m.from.kind != "user" && m.from.kind != "system"
+
+/** The server's default display name: `server-fixer` → "Server Fixer". */
+fun defaultDisplay(name: String): String =
+    name.split('-').filter { it.isNotEmpty() }.joinToString(" ") { it.replaceFirstChar(Char::titlecase) }.ifEmpty { name }
 
 // ------------------------------------------------------------------ feed cursor and dedupe
 

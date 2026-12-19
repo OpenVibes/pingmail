@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
                 password = intent.getStringExtra("test_password"),
                 open = intent.getStringExtra("test_open"),
                 notifyMailId = notifyId,
+                feed = intent.getStringExtra("test_feed") != null,
             )
             return
         }
@@ -158,5 +159,5 @@ class MainActivity : ComponentActivity() {
     private fun hasTestHooks(intent: Intent): Boolean =
         intent.hasExtra("test_server") || intent.hasExtra("test_email") ||
             intent.hasExtra("test_password") || intent.hasExtra("test_open") ||
-            intent.hasExtra("test_notify")
+            intent.hasExtra("test_notify") || intent.hasExtra("test_feed")
 }

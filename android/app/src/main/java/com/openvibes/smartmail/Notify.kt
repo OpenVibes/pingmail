@@ -2,6 +2,7 @@ package com.openvibes.smartmail
 
 import android.Manifest
 import android.app.NotificationChannel
+import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -68,6 +69,30 @@ object Notify {
         ).forEach(nm::createNotificationChannel)
     }
 
+    /**
+     * One channel per agent mailbox, in the Agents group, named by its display name, so each agent can be muted in
+     * Android settings. Made as mailboxes appear and renamed with them; never deleted, so a mailbox made again with
+     * the same name keeps the user's choices.
+     */
+    fun agentChannels(context: Context, boxes: Map<String, String>) {
+        val store = Store(context)
+        store.agents = store.agents + boxes
+        boxes.forEach { (name, display) -> agentChannel(context, name, display) }
+    }
+
+    private fun agentChannel(context: Context, name: String, display: String) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannelGroup(NotificationChannelGroup(GROUP_AGENTS, "Agents"))
+        nm.createNotificationChannel(
+            NotificationChannel(agentChannel(name), display.ifBlank { defaultDisplay(name) }, NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Mail from the agent that reads $name@agents"
+                group = GROUP_AGENTS
+                setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+            }
+        )
+    }
+
     fun allowed(context: Context): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 33 ||
@@ -93,6 +118,11 @@ object Notify {
     fun mail(context: Context, mail: Mail, plan: Plan) {
         if (!allowed(context)) return
         val id = notificationId(mail.id)
+        val agent = plan.channel.startsWith(AGENT_CHANNEL_PREFIX)
+        if (agent) {
+            val name = plan.channel.removePrefix(AGENT_CHANNEL_PREFIX)
+            agentChannel(context, name, Store(context).agents[name] ?: defaultDisplay(name))
+        }
         val b = NotificationCompat.Builder(context, plan.channel)
             .setSmallIcon(R.drawable.ic_stat_smartmail)
             .setColor(ACCENT)
@@ -105,11 +135,12 @@ object Notify {
             .setAutoCancel(true)
             .setContentIntent(openIntent(context, mail.id))
             .setCategory(if (mail.waiting) NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_EMAIL)
-            .setPriority(when (plan.channel) {
-                CH_URGENT -> NotificationCompat.PRIORITY_HIGH
-                CH_QUIET -> NotificationCompat.PRIORITY_LOW
+            .setPriority(when {
+                plan.channel == CH_URGENT || (agent && mail.priority == "urgent" && !plan.silent) -> NotificationCompat.PRIORITY_HIGH
+                plan.channel == CH_QUIET || plan.silent -> NotificationCompat.PRIORITY_LOW
                 else -> NotificationCompat.PRIORITY_DEFAULT
             })
+            .setSilent(plan.silent)
         if (mail.priority != "normal") b.setSubText(priorityWord(mail.priority))
         for (a in plan.actions) when (a) {
             is Action.Choice -> b.addAction(R.drawable.ic_stat_smartmail, a.text,
