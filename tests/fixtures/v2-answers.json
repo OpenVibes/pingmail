@@ -1,0 +1,2713 @@
+{
+ "now": 1796119000.0899935,
+ "rest": {
+  "/mails": {
+   "mails": [
+    {
+     "id": 10,
+     "thread_id": 7,
+     "from": {
+      "kind": "agent",
+      "name": "Pingdesk",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Need a decision",
+     "body": "q",
+     "preview": "q",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": {
+      "app": "pingdesk",
+      "ref": "alert-4"
+     },
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T09:40:00Z",
+     "updated_at": "2026-12-01T09:40:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 9,
+     "thread_id": 6,
+     "from": {
+      "kind": "agent",
+      "name": "Trader",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Prices are fine",
+     "body": "",
+     "preview": "",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T07:50:00Z",
+     "updated_at": "2026-12-01T07:50:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 8,
+     "to_mailbox": null,
+     "mailbox": "trader"
+    },
+    {
+     "id": 2,
+     "thread_id": 2,
+     "from": {
+      "kind": "agent",
+      "name": "Backup: nightly",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Backup done again",
+     "body": "13 GB",
+     "preview": "13 GB",
+     "priority": "low",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 2,
+     "ai": null,
+     "created_at": "2026-12-01T05:10:00Z",
+     "updated_at": "2026-12-01T05:20:00Z",
+     "read_at": "2026-12-01T05:50:00Z",
+     "starred": true,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 1,
+     "thread_id": 1,
+     "from": {
+      "kind": "agent",
+      "name": "Claude",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Deploy now?",
+     "body": "The build passed.",
+     "preview": "The build passed.",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [
+      "Yes",
+      "No"
+     ],
+     "replied": true,
+     "labels": [
+      "builds"
+     ],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:00:00Z",
+     "updated_at": "2026-12-01T05:00:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=all": {
+   "mails": [
+    {
+     "id": 10,
+     "thread_id": 7,
+     "from": {
+      "kind": "agent",
+      "name": "Pingdesk",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Need a decision",
+     "body": "q",
+     "preview": "q",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": {
+      "app": "pingdesk",
+      "ref": "alert-4"
+     },
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T09:40:00Z",
+     "updated_at": "2026-12-01T09:40:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 9,
+     "thread_id": 6,
+     "from": {
+      "kind": "agent",
+      "name": "Trader",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Prices are fine",
+     "body": "",
+     "preview": "",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T07:50:00Z",
+     "updated_at": "2026-12-01T07:50:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 8,
+     "to_mailbox": null,
+     "mailbox": "trader"
+    },
+    {
+     "id": 8,
+     "thread_id": 6,
+     "from": {
+      "kind": "user",
+      "name": "Sam"
+     },
+     "subject": "Look at the prices",
+     "body": "Please.",
+     "preview": "Please.",
+     "priority": "normal",
+     "priority_source": "user",
+     "needs_reply": false,
+     "choices": [],
+     "replied": true,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T07:40:00Z",
+     "updated_at": "2026-12-01T07:40:00Z",
+     "read_at": "2026-12-01T07:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": "trader",
+     "mailbox": "trader"
+    },
+    {
+     "id": 7,
+     "thread_id": 5,
+     "from": {
+      "kind": "agent",
+      "name": "desk-agent",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "New report",
+     "body": "r2",
+     "preview": "r2",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T06:40:00Z",
+     "updated_at": "2026-12-01T06:40:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": true,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 4,
+     "thread_id": 1,
+     "from": {
+      "kind": "user",
+      "name": "Sam"
+     },
+     "subject": "Re: Deploy now?",
+     "body": "Yes",
+     "preview": "Yes",
+     "priority": "normal",
+     "priority_source": "user",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:40:00Z",
+     "updated_at": "2026-12-01T05:40:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 1,
+     "choice": "Yes",
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 2,
+     "thread_id": 2,
+     "from": {
+      "kind": "agent",
+      "name": "Backup: nightly",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Backup done again",
+     "body": "13 GB",
+     "preview": "13 GB",
+     "priority": "low",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 2,
+     "ai": null,
+     "created_at": "2026-12-01T05:10:00Z",
+     "updated_at": "2026-12-01T05:20:00Z",
+     "read_at": "2026-12-01T05:50:00Z",
+     "starred": true,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 1,
+     "thread_id": 1,
+     "from": {
+      "kind": "agent",
+      "name": "Claude",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Deploy now?",
+     "body": "The build passed.",
+     "preview": "The build passed.",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [
+      "Yes",
+      "No"
+     ],
+     "replied": true,
+     "labels": [
+      "builds"
+     ],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:00:00Z",
+     "updated_at": "2026-12-01T05:00:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=all&limit=2": {
+   "mails": [
+    {
+     "id": 10,
+     "thread_id": 7,
+     "from": {
+      "kind": "agent",
+      "name": "Pingdesk",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Need a decision",
+     "body": "q",
+     "preview": "q",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": {
+      "app": "pingdesk",
+      "ref": "alert-4"
+     },
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T09:40:00Z",
+     "updated_at": "2026-12-01T09:40:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 9,
+     "thread_id": 6,
+     "from": {
+      "kind": "agent",
+      "name": "Trader",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Prices are fine",
+     "body": "",
+     "preview": "",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T07:50:00Z",
+     "updated_at": "2026-12-01T07:50:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 8,
+     "to_mailbox": null,
+     "mailbox": "trader"
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=all&q=report": {
+   "mails": [
+    {
+     "id": 7,
+     "thread_id": 5,
+     "from": {
+      "kind": "agent",
+      "name": "desk-agent",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "New report",
+     "body": "r2",
+     "preview": "r2",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T06:40:00Z",
+     "updated_at": "2026-12-01T06:40:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": true,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=trash": {
+   "mails": [
+    {
+     "id": 6,
+     "thread_id": 5,
+     "from": {
+      "kind": "agent",
+      "name": "desk-agent",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Old report",
+     "body": "r",
+     "preview": "r",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T06:30:00Z",
+     "updated_at": "2026-12-01T06:30:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": true,
+     "snoozed_until": null,
+     "trashed_at": "2026-12-01T07:20:00Z",
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=archive": {
+   "mails": [
+    {
+     "id": 7,
+     "thread_id": 5,
+     "from": {
+      "kind": "agent",
+      "name": "desk-agent",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "New report",
+     "body": "r2",
+     "preview": "r2",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T06:40:00Z",
+     "updated_at": "2026-12-01T06:40:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": true,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=sent": {
+   "mails": [
+    {
+     "id": 8,
+     "thread_id": 6,
+     "from": {
+      "kind": "user",
+      "name": "Sam"
+     },
+     "subject": "Look at the prices",
+     "body": "Please.",
+     "preview": "Please.",
+     "priority": "normal",
+     "priority_source": "user",
+     "needs_reply": false,
+     "choices": [],
+     "replied": true,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T07:40:00Z",
+     "updated_at": "2026-12-01T07:40:00Z",
+     "read_at": "2026-12-01T07:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": "trader",
+     "mailbox": "trader"
+    },
+    {
+     "id": 4,
+     "thread_id": 1,
+     "from": {
+      "kind": "user",
+      "name": "Sam"
+     },
+     "subject": "Re: Deploy now?",
+     "body": "Yes",
+     "preview": "Yes",
+     "priority": "normal",
+     "priority_source": "user",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:40:00Z",
+     "updated_at": "2026-12-01T05:40:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 1,
+     "choice": "Yes",
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=needs": {
+   "mails": [
+    {
+     "id": 10,
+     "thread_id": 7,
+     "from": {
+      "kind": "agent",
+      "name": "Pingdesk",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Need a decision",
+     "body": "q",
+     "preview": "q",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": {
+      "app": "pingdesk",
+      "ref": "alert-4"
+     },
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T09:40:00Z",
+     "updated_at": "2026-12-01T09:40:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=all&before=2": {
+   "mails": [
+    {
+     "id": 1,
+     "thread_id": 1,
+     "from": {
+      "kind": "agent",
+      "name": "Claude",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Deploy now?",
+     "body": "The build passed.",
+     "preview": "The build passed.",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [
+      "Yes",
+      "No"
+     ],
+     "replied": true,
+     "labels": [
+      "builds"
+     ],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:00:00Z",
+     "updated_at": "2026-12-01T05:00:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails?view=mailbox&mailbox=trader": {
+   "mails": [
+    {
+     "id": 9,
+     "thread_id": 6,
+     "from": {
+      "kind": "agent",
+      "name": "Trader",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Prices are fine",
+     "body": "",
+     "preview": "",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T07:50:00Z",
+     "updated_at": "2026-12-01T07:50:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 8,
+     "to_mailbox": null,
+     "mailbox": "trader",
+     "thread_count": 2
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/mails/1": {
+   "mail": {
+    "id": 1,
+    "thread_id": 1,
+    "from": {
+     "kind": "agent",
+     "name": "Claude",
+     "key_id": 3,
+     "key_name": "desk-agent"
+    },
+    "subject": "Deploy now?",
+    "body": "The build passed.",
+    "preview": "The build passed.",
+    "priority": "high",
+    "priority_source": "sender",
+    "needs_reply": true,
+    "choices": [
+     "Yes",
+     "No"
+    ],
+    "replied": true,
+    "labels": [
+     "builds"
+    ],
+    "links": [],
+    "attachments": [],
+    "source": null,
+    "count": 1,
+    "ai": null,
+    "created_at": "2026-12-01T05:00:00Z",
+    "updated_at": "2026-12-01T05:00:00Z",
+    "read_at": "2026-12-01T05:40:00Z",
+    "starred": false,
+    "archived": false,
+    "snoozed_until": null,
+    "trashed_at": null,
+    "reply_to": null,
+    "to_mailbox": null,
+    "mailbox": null
+   },
+   "thread": [
+    {
+     "id": 1,
+     "thread_id": 1,
+     "from": {
+      "kind": "agent",
+      "name": "Claude",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Deploy now?",
+     "body": "The build passed.",
+     "preview": "The build passed.",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [
+      "Yes",
+      "No"
+     ],
+     "replied": true,
+     "labels": [
+      "builds"
+     ],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:00:00Z",
+     "updated_at": "2026-12-01T05:00:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 4,
+     "thread_id": 1,
+     "from": {
+      "kind": "user",
+      "name": "Sam"
+     },
+     "subject": "Re: Deploy now?",
+     "body": "Yes",
+     "preview": "Yes",
+     "priority": "normal",
+     "priority_source": "user",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:40:00Z",
+     "updated_at": "2026-12-01T05:40:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 1,
+     "choice": "Yes",
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ]
+  },
+  "/mails/1/replies": {
+   "replies": [
+    {
+     "id": 4,
+     "thread_id": 1,
+     "from": {
+      "kind": "user",
+      "name": "Sam"
+     },
+     "subject": "Re: Deploy now?",
+     "body": "Yes",
+     "preview": "Yes",
+     "priority": "normal",
+     "priority_source": "user",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:40:00Z",
+     "updated_at": "2026-12-01T05:40:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 1,
+     "choice": "Yes",
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ]
+  },
+  "/labels": {
+   "labels": [
+    {
+     "name": "builds",
+     "count": 1,
+     "unread": 0
+    }
+   ]
+  },
+  "/senders": {
+   "senders": [
+    {
+     "id": 6,
+     "name": "Pingdesk",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "normal",
+     "last_at": "2026-12-01T09:40:00Z",
+     "count": 1
+    },
+    {
+     "id": 5,
+     "name": "Trader",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "high",
+     "last_at": "2026-12-01T07:50:00Z",
+     "count": 1
+    },
+    {
+     "id": 4,
+     "name": "desk-agent",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "high",
+     "last_at": "2026-12-01T06:40:00Z",
+     "count": 3
+    },
+    {
+     "id": 2,
+     "name": "Backup: nightly",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "high",
+     "last_at": "2026-12-01T05:20:00Z",
+     "count": 2
+    },
+    {
+     "id": 1,
+     "name": "Claude",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "low",
+     "last_at": "2026-12-01T05:00:00Z",
+     "count": 1
+    }
+   ]
+  },
+  "/settings": {
+   "quiet_hours": {
+    "on": false,
+    "from": "23:00",
+    "to": "07:30"
+   },
+   "digest": {
+    "on": true,
+    "at": "08:30"
+   },
+   "default_notify": "normal",
+   "auto_archive_low_days": 7
+  },
+  "/activity": {
+   "activity": [
+    {
+     "id": 28,
+     "at": "2026-12-01T09:40:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 10,
+     "summary": "Pingdesk: Need a decision"
+    },
+    {
+     "id": 27,
+     "at": "2026-12-01T09:30:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "settings",
+     "mail_id": null,
+     "summary": "Changed notification settings"
+    },
+    {
+     "id": 26,
+     "at": "2026-12-01T09:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "sender",
+     "mail_id": null,
+     "summary": "Changed sender Claude"
+    },
+    {
+     "id": 25,
+     "at": "2026-12-01T09:00:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_del",
+     "mail_id": null,
+     "summary": "Removed watcher Old feed"
+    },
+    {
+     "id": 24,
+     "at": "2026-12-01T08:50:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_add",
+     "mail_id": null,
+     "summary": "Added watcher Old feed (rss)"
+    },
+    {
+     "id": 23,
+     "at": "2026-12-01T08:40:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_edit",
+     "mail_id": null,
+     "summary": "Updated watcher Nightly job"
+    },
+    {
+     "id": 22,
+     "at": "2026-12-01T08:30:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "ping",
+     "mail_id": null,
+     "summary": "Pinged Nightly job: fine"
+    },
+    {
+     "id": 21,
+     "at": "2026-12-01T08:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_add",
+     "mail_id": null,
+     "summary": "Added watcher Nightly job (heartbeat)"
+    },
+    {
+     "id": 20,
+     "at": "2026-12-01T08:10:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "mailbox.delete",
+     "mail_id": null,
+     "summary": "Deleted mailbox old"
+    },
+    {
+     "id": 19,
+     "at": "2026-12-01T08:00:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "mailbox.create",
+     "mail_id": null,
+     "summary": "Made mailbox old"
+    },
+    {
+     "id": 18,
+     "at": "2026-12-01T07:50:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 9,
+     "summary": "Trader: Prices are fine"
+    },
+    {
+     "id": 17,
+     "at": "2026-12-01T07:40:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "mail.to_mailbox",
+     "mail_id": 8,
+     "summary": "To trader: Look at the prices"
+    },
+    {
+     "id": 16,
+     "at": "2026-12-01T07:30:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "mailbox.create",
+     "mail_id": null,
+     "summary": "Made mailbox trader"
+    },
+    {
+     "id": 15,
+     "at": "2026-12-01T07:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "trashed",
+     "mail_id": 6,
+     "summary": "Old report"
+    },
+    {
+     "id": 14,
+     "at": "2026-12-01T07:10:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "archive",
+     "mail_id": null,
+     "summary": "Archive: 2 mails"
+    },
+    {
+     "id": 13,
+     "at": "2026-12-01T07:00:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "restored",
+     "mail_id": 6,
+     "summary": "Old report"
+    },
+    {
+     "id": 12,
+     "at": "2026-12-01T06:50:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "trashed",
+     "mail_id": 6,
+     "summary": "Old report"
+    },
+    {
+     "id": 11,
+     "at": "2026-12-01T06:40:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 7,
+     "summary": "desk-agent: New report"
+    },
+    {
+     "id": 10,
+     "at": "2026-12-01T06:30:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 6,
+     "summary": "desk-agent: Old report"
+    },
+    {
+     "id": 9,
+     "at": "2026-12-01T06:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "deleted",
+     "mail_id": null,
+     "summary": "Very private subject"
+    },
+    {
+     "id": 8,
+     "at": "2026-12-01T06:10:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "trashed",
+     "mail_id": 5,
+     "summary": "Very private subject"
+    },
+    {
+     "id": 7,
+     "at": "2026-12-01T06:00:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 5,
+     "summary": "desk-agent: Very private subject"
+    },
+    {
+     "id": 6,
+     "at": "2026-12-01T05:50:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "changed",
+     "mail_id": 2,
+     "summary": "Read, starred: Backup done again"
+    },
+    {
+     "id": 5,
+     "at": "2026-12-01T05:40:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "replied",
+     "mail_id": 1,
+     "summary": "Yes → Deploy now?"
+    },
+    {
+     "id": 3,
+     "at": "2026-12-01T05:20:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "folded",
+     "mail_id": 2,
+     "summary": "Backup: nightly: Backup done again"
+    },
+    {
+     "id": 2,
+     "at": "2026-12-01T05:10:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 2,
+     "summary": "Backup: nightly: Backup done"
+    },
+    {
+     "id": 1,
+     "at": "2026-12-01T05:00:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 1,
+     "summary": "Claude: Deploy now?"
+    }
+   ]
+  },
+  "/activity?limit=4": {
+   "activity": [
+    {
+     "id": 28,
+     "at": "2026-12-01T09:40:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 10,
+     "summary": "Pingdesk: Need a decision"
+    },
+    {
+     "id": 27,
+     "at": "2026-12-01T09:30:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "settings",
+     "mail_id": null,
+     "summary": "Changed notification settings"
+    },
+    {
+     "id": 26,
+     "at": "2026-12-01T09:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "sender",
+     "mail_id": null,
+     "summary": "Changed sender Claude"
+    },
+    {
+     "id": 25,
+     "at": "2026-12-01T09:00:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_del",
+     "mail_id": null,
+     "summary": "Removed watcher Old feed"
+    }
+   ]
+  },
+  "/feed?since=3": {
+   "seq": 19,
+   "events": [
+    {
+     "seq": 5,
+     "at": "2026-12-01T05:40:00Z",
+     "type": "changed",
+     "ids": [
+      1,
+      4
+     ]
+    },
+    {
+     "seq": 6,
+     "at": "2026-12-01T05:50:00Z",
+     "type": "changed",
+     "ids": [
+      2
+     ]
+    },
+    {
+     "seq": 7,
+     "at": "2026-12-01T06:00:00Z",
+     "type": "mail",
+     "mail": {
+      "id": 5,
+      "thread_id": 4,
+      "from": {
+       "kind": "agent",
+       "name": "desk-agent",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Very private subject",
+      "body": "x",
+      "preview": "x",
+      "priority": "normal",
+      "priority_source": "sender",
+      "needs_reply": false,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T06:00:00Z",
+      "updated_at": "2026-12-01T06:00:00Z",
+      "read_at": null,
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     },
+     "notify": "none",
+     "new": true
+    },
+    {
+     "seq": 8,
+     "at": "2026-12-01T06:10:00Z",
+     "type": "changed",
+     "ids": [
+      5
+     ]
+    },
+    {
+     "seq": 9,
+     "at": "2026-12-01T06:20:00Z",
+     "type": "changed",
+     "ids": [
+      5
+     ]
+    },
+    {
+     "seq": 10,
+     "at": "2026-12-01T06:30:00Z",
+     "type": "mail",
+     "mail": {
+      "id": 6,
+      "thread_id": 5,
+      "from": {
+       "kind": "agent",
+       "name": "desk-agent",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Old report",
+      "body": "r",
+      "preview": "r",
+      "priority": "normal",
+      "priority_source": "sender",
+      "needs_reply": false,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T06:30:00Z",
+      "updated_at": "2026-12-01T06:30:00Z",
+      "read_at": null,
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     },
+     "notify": "none",
+     "new": true
+    },
+    {
+     "seq": 11,
+     "at": "2026-12-01T06:40:00Z",
+     "type": "mail",
+     "mail": {
+      "id": 7,
+      "thread_id": 5,
+      "from": {
+       "kind": "agent",
+       "name": "desk-agent",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "New report",
+      "body": "r2",
+      "preview": "r2",
+      "priority": "normal",
+      "priority_source": "sender",
+      "needs_reply": false,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T06:40:00Z",
+      "updated_at": "2026-12-01T06:40:00Z",
+      "read_at": null,
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     },
+     "notify": "none",
+     "new": true
+    },
+    {
+     "seq": 12,
+     "at": "2026-12-01T06:50:00Z",
+     "type": "changed",
+     "ids": [
+      6
+     ]
+    },
+    {
+     "seq": 13,
+     "at": "2026-12-01T07:00:00Z",
+     "type": "changed",
+     "ids": [
+      6
+     ]
+    },
+    {
+     "seq": 14,
+     "at": "2026-12-01T07:10:00Z",
+     "type": "changed",
+     "ids": [
+      6,
+      7
+     ]
+    },
+    {
+     "seq": 15,
+     "at": "2026-12-01T07:20:00Z",
+     "type": "changed",
+     "ids": [
+      6
+     ]
+    },
+    {
+     "seq": 16,
+     "at": "2026-12-01T07:40:00Z",
+     "type": "changed",
+     "ids": [
+      8
+     ]
+    },
+    {
+     "seq": 17,
+     "at": "2026-12-01T07:50:00Z",
+     "type": "mail",
+     "mail": {
+      "id": 9,
+      "thread_id": 6,
+      "from": {
+       "kind": "agent",
+       "name": "Trader",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Prices are fine",
+      "body": "",
+      "preview": "",
+      "priority": "normal",
+      "priority_source": "sender",
+      "needs_reply": false,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T07:50:00Z",
+      "updated_at": "2026-12-01T07:50:00Z",
+      "read_at": null,
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": 8,
+      "to_mailbox": null,
+      "mailbox": "trader"
+     },
+     "notify": "none",
+     "new": true
+    },
+    {
+     "seq": 18,
+     "at": "2026-12-01T07:50:00Z",
+     "type": "changed",
+     "ids": [
+      8
+     ]
+    },
+    {
+     "seq": 19,
+     "at": "2026-12-01T09:40:00Z",
+     "type": "mail",
+     "mail": {
+      "id": 10,
+      "thread_id": 7,
+      "from": {
+       "kind": "agent",
+       "name": "Pingdesk",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Need a decision",
+      "body": "q",
+      "preview": "q",
+      "priority": "high",
+      "priority_source": "sender",
+      "needs_reply": true,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": {
+       "app": "pingdesk",
+       "ref": "alert-4"
+      },
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T09:40:00Z",
+      "updated_at": "2026-12-01T09:40:00Z",
+      "read_at": null,
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     },
+     "notify": "loud",
+     "new": true
+    }
+   ]
+  },
+  "/watchers": {
+   "watchers": [
+    {
+     "id": 1,
+     "name": "Nightly job",
+     "kind": "heartbeat",
+     "config": {
+      "every_s": 86400,
+      "grace_s": 0
+     },
+     "interval_s": 1800,
+     "priority": "high",
+     "labels": [],
+     "enabled": true,
+     "last_run_at": "2026-12-01T08:30:00Z",
+     "last_ok": true,
+     "last_error": "",
+     "last_note": "fine",
+     "next_run_at": "2026-12-01T09:00:00Z",
+     "found": 0,
+     "created_at": "2026-12-01T08:20:00Z"
+    }
+   ]
+  },
+  "/mailboxes": {
+   "mailboxes": [
+    {
+     "id": 1,
+     "name": "trader",
+     "display": "Trader",
+     "description": "Watches the shop",
+     "key_id": 3,
+     "key_name": "desk-agent",
+     "created_at": "2026-12-01T07:30:00Z",
+     "last_mail_at": "2026-12-01T07:50:00Z",
+     "unread": 1,
+     "threads": 1
+    }
+   ]
+  }
+ },
+ "read": {
+  "/mails": {
+   "mails": [
+    {
+     "id": 10,
+     "thread_id": 7,
+     "from": {
+      "kind": "agent",
+      "name": "Pingdesk",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Need a decision",
+     "body": "q",
+     "preview": "q",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": {
+      "app": "pingdesk",
+      "ref": "alert-4"
+     },
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T09:40:00Z",
+     "updated_at": "2026-12-01T09:40:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 9,
+     "thread_id": 6,
+     "from": {
+      "kind": "agent",
+      "name": "Trader",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Prices are fine",
+     "body": "",
+     "preview": "",
+     "priority": "normal",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T07:50:00Z",
+     "updated_at": "2026-12-01T07:50:00Z",
+     "read_at": null,
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": 8,
+     "to_mailbox": null,
+     "mailbox": "trader"
+    },
+    {
+     "id": 2,
+     "thread_id": 2,
+     "from": {
+      "kind": "agent",
+      "name": "Backup: nightly",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Backup done again",
+     "body": "13 GB",
+     "preview": "13 GB",
+     "priority": "low",
+     "priority_source": "sender",
+     "needs_reply": false,
+     "choices": [],
+     "replied": false,
+     "labels": [],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 2,
+     "ai": null,
+     "created_at": "2026-12-01T05:10:00Z",
+     "updated_at": "2026-12-01T05:20:00Z",
+     "read_at": "2026-12-01T05:50:00Z",
+     "starred": true,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    {
+     "id": 1,
+     "thread_id": 1,
+     "from": {
+      "kind": "agent",
+      "name": "Claude",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Deploy now?",
+     "body": "The build passed.",
+     "preview": "The build passed.",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [
+      "Yes",
+      "No"
+     ],
+     "replied": true,
+     "labels": [
+      "builds"
+     ],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:00:00Z",
+     "updated_at": "2026-12-01T05:00:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    }
+   ],
+   "counts": {
+    "inbox": 4,
+    "unread": 2,
+    "needs": 1,
+    "starred": 1,
+    "snoozed": 0,
+    "mailboxes": {
+     "trader": 1
+    }
+   }
+  },
+  "/activity": {
+   "activity": [
+    {
+     "id": 28,
+     "at": "2026-12-01T09:40:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 10,
+     "summary": "Pingdesk: Need a decision"
+    },
+    {
+     "id": 27,
+     "at": "2026-12-01T09:30:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "settings",
+     "mail_id": null,
+     "summary": "Changed notification settings"
+    },
+    {
+     "id": 26,
+     "at": "2026-12-01T09:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "sender",
+     "mail_id": null,
+     "summary": "Changed sender Claude"
+    },
+    {
+     "id": 25,
+     "at": "2026-12-01T09:00:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_del",
+     "mail_id": null,
+     "summary": "Removed watcher Old feed"
+    },
+    {
+     "id": 24,
+     "at": "2026-12-01T08:50:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_add",
+     "mail_id": null,
+     "summary": "Added watcher Old feed (rss)"
+    },
+    {
+     "id": 23,
+     "at": "2026-12-01T08:40:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_edit",
+     "mail_id": null,
+     "summary": "Updated watcher Nightly job"
+    },
+    {
+     "id": 22,
+     "at": "2026-12-01T08:30:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "ping",
+     "mail_id": null,
+     "summary": "Pinged Nightly job: fine"
+    },
+    {
+     "id": 21,
+     "at": "2026-12-01T08:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "watcher_add",
+     "mail_id": null,
+     "summary": "Added watcher Nightly job (heartbeat)"
+    },
+    {
+     "id": 20,
+     "at": "2026-12-01T08:10:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "mailbox.delete",
+     "mail_id": null,
+     "summary": "Deleted mailbox old"
+    },
+    {
+     "id": 19,
+     "at": "2026-12-01T08:00:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "mailbox.create",
+     "mail_id": null,
+     "summary": "Made mailbox old"
+    },
+    {
+     "id": 18,
+     "at": "2026-12-01T07:50:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 9,
+     "summary": "Trader: Prices are fine"
+    },
+    {
+     "id": 17,
+     "at": "2026-12-01T07:40:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "mail.to_mailbox",
+     "mail_id": 8,
+     "summary": "To trader: Look at the prices"
+    },
+    {
+     "id": 16,
+     "at": "2026-12-01T07:30:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "mailbox.create",
+     "mail_id": null,
+     "summary": "Made mailbox trader"
+    },
+    {
+     "id": 15,
+     "at": "2026-12-01T07:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "trashed",
+     "mail_id": 6,
+     "summary": "Old report"
+    },
+    {
+     "id": 14,
+     "at": "2026-12-01T07:10:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "archive",
+     "mail_id": null,
+     "summary": "Archive: 2 mails"
+    },
+    {
+     "id": 13,
+     "at": "2026-12-01T07:00:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "restored",
+     "mail_id": 6,
+     "summary": "Old report"
+    },
+    {
+     "id": 12,
+     "at": "2026-12-01T06:50:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "trashed",
+     "mail_id": 6,
+     "summary": "Old report"
+    },
+    {
+     "id": 11,
+     "at": "2026-12-01T06:40:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 7,
+     "summary": "desk-agent: New report"
+    },
+    {
+     "id": 10,
+     "at": "2026-12-01T06:30:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 6,
+     "summary": "desk-agent: Old report"
+    },
+    {
+     "id": 9,
+     "at": "2026-12-01T06:20:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "deleted",
+     "mail_id": null,
+     "summary": "Very private subject"
+    },
+    {
+     "id": 8,
+     "at": "2026-12-01T06:10:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "trashed",
+     "mail_id": 5,
+     "summary": "Very private subject"
+    },
+    {
+     "id": 7,
+     "at": "2026-12-01T06:00:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 5,
+     "summary": "desk-agent: Very private subject"
+    },
+    {
+     "id": 6,
+     "at": "2026-12-01T05:50:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "changed",
+     "mail_id": 2,
+     "summary": "Read, starred: Backup done again"
+    },
+    {
+     "id": 5,
+     "at": "2026-12-01T05:40:00Z",
+     "who": "Sam",
+     "via": "web",
+     "action": "replied",
+     "mail_id": 1,
+     "summary": "Yes → Deploy now?"
+    },
+    {
+     "id": 3,
+     "at": "2026-12-01T05:20:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "folded",
+     "mail_id": 2,
+     "summary": "Backup: nightly: Backup done again"
+    },
+    {
+     "id": 2,
+     "at": "2026-12-01T05:10:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 2,
+     "summary": "Backup: nightly: Backup done"
+    },
+    {
+     "id": 1,
+     "at": "2026-12-01T05:00:00Z",
+     "who": "desk-agent",
+     "via": "api",
+     "action": "sent",
+     "mail_id": 1,
+     "summary": "Claude: Deploy now?"
+    }
+   ]
+  },
+  "/senders": {
+   "senders": [
+    {
+     "id": 6,
+     "name": "Pingdesk",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "normal",
+     "last_at": "2026-12-01T09:40:00Z",
+     "count": 1
+    },
+    {
+     "id": 5,
+     "name": "Trader",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "high",
+     "last_at": "2026-12-01T07:50:00Z",
+     "count": 1
+    },
+    {
+     "id": 4,
+     "name": "desk-agent",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "high",
+     "last_at": "2026-12-01T06:40:00Z",
+     "count": 3
+    },
+    {
+     "id": 2,
+     "name": "Backup: nightly",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "high",
+     "last_at": "2026-12-01T05:20:00Z",
+     "count": 2
+    },
+    {
+     "id": 1,
+     "name": "Claude",
+     "kind": "agent",
+     "emoji": "",
+     "muted": false,
+     "notify": "low",
+     "last_at": "2026-12-01T05:00:00Z",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "send": {
+  "/mailboxes": {
+   "mailboxes": [
+    {
+     "id": 1,
+     "name": "trader",
+     "display": "Trader",
+     "description": "Watches the shop",
+     "key_id": 3,
+     "key_name": "desk-agent",
+     "created_at": "2026-12-01T07:30:00Z",
+     "last_mail_at": "2026-12-01T07:50:00Z",
+     "unread": 1,
+     "threads": 1
+    }
+   ]
+  }
+ },
+ "mcp": [
+  [
+   "list_mail",
+   {},
+   {
+    "mails": [
+     {
+      "id": 10,
+      "thread_id": 7,
+      "from": {
+       "kind": "agent",
+       "name": "Pingdesk",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Need a decision",
+      "body": "q",
+      "preview": "q",
+      "priority": "high",
+      "priority_source": "sender",
+      "needs_reply": true,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": {
+       "app": "pingdesk",
+       "ref": "alert-4"
+      },
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T09:40:00Z",
+      "updated_at": "2026-12-01T09:40:00Z",
+      "read_at": null,
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     },
+     {
+      "id": 9,
+      "thread_id": 6,
+      "from": {
+       "kind": "agent",
+       "name": "Trader",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Prices are fine",
+      "body": "",
+      "preview": "",
+      "priority": "normal",
+      "priority_source": "sender",
+      "needs_reply": false,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T07:50:00Z",
+      "updated_at": "2026-12-01T07:50:00Z",
+      "read_at": null,
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": 8,
+      "to_mailbox": null,
+      "mailbox": "trader"
+     },
+     {
+      "id": 2,
+      "thread_id": 2,
+      "from": {
+       "kind": "agent",
+       "name": "Backup: nightly",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Backup done again",
+      "body": "13 GB",
+      "preview": "13 GB",
+      "priority": "low",
+      "priority_source": "sender",
+      "needs_reply": false,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 2,
+      "ai": null,
+      "created_at": "2026-12-01T05:10:00Z",
+      "updated_at": "2026-12-01T05:20:00Z",
+      "read_at": "2026-12-01T05:50:00Z",
+      "starred": true,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     },
+     {
+      "id": 1,
+      "thread_id": 1,
+      "from": {
+       "kind": "agent",
+       "name": "Claude",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Deploy now?",
+      "body": "The build passed.",
+      "preview": "The build passed.",
+      "priority": "high",
+      "priority_source": "sender",
+      "needs_reply": true,
+      "choices": [
+       "Yes",
+       "No"
+      ],
+      "replied": true,
+      "labels": [
+       "builds"
+      ],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T05:00:00Z",
+      "updated_at": "2026-12-01T05:00:00Z",
+      "read_at": "2026-12-01T05:40:00Z",
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     }
+    ],
+    "counts": {
+     "inbox": 4,
+     "unread": 2,
+     "needs": 1,
+     "starred": 1,
+     "snoozed": 0,
+     "mailboxes": {
+      "trader": 1
+     }
+    }
+   }
+  ],
+  [
+   "list_mail",
+   {
+    "view": "all",
+    "q": "report",
+    "limit": 5
+   },
+   {
+    "mails": [
+     {
+      "id": 7,
+      "thread_id": 5,
+      "from": {
+       "kind": "agent",
+       "name": "desk-agent",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "New report",
+      "body": "r2",
+      "preview": "r2",
+      "priority": "normal",
+      "priority_source": "sender",
+      "needs_reply": false,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T06:40:00Z",
+      "updated_at": "2026-12-01T06:40:00Z",
+      "read_at": null,
+      "starred": false,
+      "archived": true,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     }
+    ],
+    "counts": {
+     "inbox": 4,
+     "unread": 2,
+     "needs": 1,
+     "starred": 1,
+     "snoozed": 0,
+     "mailboxes": {
+      "trader": 1
+     }
+    }
+   }
+  ],
+  [
+   "read_mail",
+   {
+    "id": 1
+   },
+   {
+    "mail": {
+     "id": 1,
+     "thread_id": 1,
+     "from": {
+      "kind": "agent",
+      "name": "Claude",
+      "key_id": 3,
+      "key_name": "desk-agent"
+     },
+     "subject": "Deploy now?",
+     "body": "The build passed.",
+     "preview": "The build passed.",
+     "priority": "high",
+     "priority_source": "sender",
+     "needs_reply": true,
+     "choices": [
+      "Yes",
+      "No"
+     ],
+     "replied": true,
+     "labels": [
+      "builds"
+     ],
+     "links": [],
+     "attachments": [],
+     "source": null,
+     "count": 1,
+     "ai": null,
+     "created_at": "2026-12-01T05:00:00Z",
+     "updated_at": "2026-12-01T05:00:00Z",
+     "read_at": "2026-12-01T05:40:00Z",
+     "starred": false,
+     "archived": false,
+     "snoozed_until": null,
+     "trashed_at": null,
+     "reply_to": null,
+     "to_mailbox": null,
+     "mailbox": null
+    },
+    "thread": [
+     {
+      "id": 1,
+      "thread_id": 1,
+      "from": {
+       "kind": "agent",
+       "name": "Claude",
+       "key_id": 3,
+       "key_name": "desk-agent"
+      },
+      "subject": "Deploy now?",
+      "body": "The build passed.",
+      "preview": "The build passed.",
+      "priority": "high",
+      "priority_source": "sender",
+      "needs_reply": true,
+      "choices": [
+       "Yes",
+       "No"
+      ],
+      "replied": true,
+      "labels": [
+       "builds"
+      ],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T05:00:00Z",
+      "updated_at": "2026-12-01T05:00:00Z",
+      "read_at": "2026-12-01T05:40:00Z",
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": null,
+      "to_mailbox": null,
+      "mailbox": null
+     },
+     {
+      "id": 4,
+      "thread_id": 1,
+      "from": {
+       "kind": "user",
+       "name": "Sam"
+      },
+      "subject": "Re: Deploy now?",
+      "body": "Yes",
+      "preview": "Yes",
+      "priority": "normal",
+      "priority_source": "user",
+      "needs_reply": false,
+      "choices": [],
+      "replied": false,
+      "labels": [],
+      "links": [],
+      "attachments": [],
+      "source": null,
+      "count": 1,
+      "ai": null,
+      "created_at": "2026-12-01T05:40:00Z",
+      "updated_at": "2026-12-01T05:40:00Z",
+      "read_at": "2026-12-01T05:40:00Z",
+      "starred": false,
+      "archived": false,
+      "snoozed_until": null,
+      "trashed_at": null,
+      "reply_to": 1,
+      "choice": "Yes",
+      "to_mailbox": null,
+      "mailbox": null
+     }
+    ]
+   }
+  ],
+  [
+   "list_watchers",
+   {},
+   {
+    "watchers": [
+     {
+      "id": 1,
+      "name": "Nightly job",
+      "kind": "heartbeat",
+      "config": {
+       "every_s": 86400,
+       "grace_s": 0
+      },
+      "interval_s": 1800,
+      "priority": "high",
+      "labels": [],
+      "enabled": true,
+      "last_run_at": "2026-12-01T08:30:00Z",
+      "last_ok": true,
+      "last_error": "",
+      "last_note": "fine",
+      "next_run_at": "2026-12-01T09:00:00Z",
+      "found": 0,
+      "created_at": "2026-12-01T08:20:00Z"
+     }
+    ]
+   }
+  ]
+ ],
+ "tools": {
+  "full": {
+   "send_mail": [
+    "attachments",
+    "body",
+    "dedupe",
+    "labels",
+    "links",
+    "mailbox",
+    "priority",
+    "reply_to",
+    "sender",
+    "subject",
+    "thread"
+   ],
+   "ask": [
+    "choices",
+    "details",
+    "mailbox",
+    "priority",
+    "question",
+    "reply_to",
+    "sender",
+    "thread",
+    "wait_seconds"
+   ],
+   "get_replies": [
+    "mail_id",
+    "wait_seconds"
+   ],
+   "ping_watcher": [
+    "note",
+    "watcher_id"
+   ],
+   "open_mailbox": [
+    "description",
+    "display",
+    "name"
+   ],
+   "check_mailbox": [
+    "after",
+    "name",
+    "wait_seconds"
+   ],
+   "whoami": [],
+   "list_mail": [
+    "limit",
+    "q",
+    "view"
+   ],
+   "read_mail": [
+    "id"
+   ],
+   "list_watchers": [],
+   "mark_mail": [
+    "archived",
+    "id",
+    "read",
+    "starred"
+   ],
+   "add_watcher": [
+    "config",
+    "interval_s",
+    "kind",
+    "labels",
+    "name",
+    "priority"
+   ],
+   "remove_watcher": [
+    "id"
+   ]
+  },
+  "send": {
+   "send_mail": [
+    "attachments",
+    "body",
+    "dedupe",
+    "labels",
+    "links",
+    "mailbox",
+    "priority",
+    "reply_to",
+    "sender",
+    "subject",
+    "thread"
+   ],
+   "ask": [
+    "choices",
+    "details",
+    "mailbox",
+    "priority",
+    "question",
+    "reply_to",
+    "sender",
+    "thread",
+    "wait_seconds"
+   ],
+   "get_replies": [
+    "mail_id",
+    "wait_seconds"
+   ],
+   "ping_watcher": [
+    "note",
+    "watcher_id"
+   ],
+   "open_mailbox": [
+    "description",
+    "display",
+    "name"
+   ],
+   "check_mailbox": [
+    "after",
+    "name",
+    "wait_seconds"
+   ],
+   "whoami": []
+  },
+  "read": {
+   "get_replies": [
+    "mail_id",
+    "wait_seconds"
+   ],
+   "whoami": [],
+   "list_mail": [
+    "limit",
+    "q",
+    "view"
+   ],
+   "read_mail": [
+    "id"
+   ],
+   "list_watchers": []
+  }
+ }
+}

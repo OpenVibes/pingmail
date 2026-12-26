@@ -21,7 +21,9 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .db import Forbidden, SmartMailError
 from .deps import Actor
+from .mcp_from import RANGE_SENTENCE, By, From, Server, To
 from .store import Store
+from .timewords import BadTime
 
 INSTRUCTIONS = """Ping Mail is the user's self-hosted inbox that agents, watchers and apps write to.
 - Use `send_mail` for updates the user should see later (a finished job, a summary, news). Reserve `urgent` strictly for things that are broken or blocked right now.
@@ -199,18 +201,24 @@ class Tools:
 
     # ------------------------------------------------------------------ read/full tools
 
-    def list_mail(self, c: Caller, view: str = "inbox", q: str = "", limit: int = 20) -> dict[str, Any]:
+    def list_mail(self, c: Caller, view: str = "inbox", q: str = "", limit: int = 20, start: str = "", end: str = "",
+                  by: str = "") -> dict[str, Any]:
         self._need_read(c)
-        mails = self.store.list(c.uid, view=view, q=q, limit=max(1, min(100, int(limit or 20))))
+        mails = self.store.list(c.uid, view=view, q=q, limit=max(1, min(100, int(limit or 20))), start=start, end=end, by=by)
         return {"mails": mails, "counts": self.store.counts(c.uid)}
 
     def read_mail(self, c: Caller, id: int) -> dict[str, Any]:
         self._need_read(c)
         return self.store.thread(c.uid, id)
 
-    def list_watchers(self, c: Caller) -> dict[str, Any]:
+    def list_watchers(self, c: Caller, start: str = "", end: str = "", by: str = "") -> dict[str, Any]:
         self._need_read(c)
-        return {"watchers": self.watchers.list(c.uid)}
+        return {"watchers": self.watchers.list(c.uid, start, end, by)}
+
+    def changes(self, c: Caller, start: str = "", end: str = "", kinds: list[str] | None = None, actor: str = "",
+                limit: int = 50, cursor: str = "") -> dict[str, Any]:
+        self._need_read(c)
+        return self.store.changes.list(c.uid, start, end, kinds, actor, limit, cursor)
 
     # ------------------------------------------------------------------ full-only tools
 
@@ -269,9 +277,9 @@ class McpAuth:
 
 
 def _build_mcp(tools: Tools, scope_name: str) -> FastMCP:
-    mcp = FastMCP(
+    mcp = Server(
         name="Ping Mail",
-        instructions=INSTRUCTIONS,
+        instructions=INSTRUCTIONS + (f"- {RANGE_SENTENCE}\n" if scope_name in ("full", "read") else ""),
         stateless_http=True,
         streamable_http_path="/",
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
@@ -288,6 +296,8 @@ def _build_mcp(tools: Tools, scope_name: str) -> FastMCP:
             return json.dumps(await anyio.to_thread.run_sync(lambda: fn(caller(), *a, **kw)), ensure_ascii=False)
         except SmartMailError as e:
             raise ToolError(e.detail) from e
+        except BadTime as e:
+            raise ToolError(str(e)) from e
 
     async def run_async(fn, *a, **kw) -> str:  # type: ignore[no-untyped-def]
         try:
@@ -334,16 +344,22 @@ def _build_mcp(tools: Tools, scope_name: str) -> FastMCP:
 
     if scope_name in ("full", "read"):
         @mcp.tool(description="List mails in a view (inbox, needs, starred, snoozed, archive, trash, sent, all) with optional full-text query q.")
-        async def list_mail(view: str = "inbox", q: str = "", limit: int = 20) -> str:
-            return await run_sync(tools.list_mail, view, q, limit)
+        async def list_mail(view: str = "inbox", q: str = "", limit: int = 20,
+                            from_: From = "", to: To = "", by: By = "") -> str:
+            return await run_sync(tools.list_mail, view, q, limit, from_, to, by)
+
+        @mcp.tool(description="What was sent, answered, changed or deleted in a time range, by whom, newest first. kinds such as mail, mail.created, mail.replied, mail.deleted or watcher; actor me, agent, app or a name. next_cursor gives the next page.")
+        async def changes(from_: From = "", to: To = "", kinds: list[str] | None = None, actor: str = "",
+                          limit: int = 50, cursor: str = "") -> str:
+            return await run_sync(tools.changes, from_, to, kinds, actor, limit, cursor)
 
         @mcp.tool(description="Read a mail and its full thread (oldest first). Does not mark it read.")
         async def read_mail(id: int) -> str:
             return await run_sync(tools.read_mail, id)
 
         @mcp.tool(description="List all configured watchers and their latest status.")
-        async def list_watchers() -> str:
-            return await run_sync(tools.list_watchers)
+        async def list_watchers(from_: From = "", to: To = "", by: By = "") -> str:
+            return await run_sync(tools.list_watchers, from_, to, by)
 
     if scope_name == "full":
         @mcp.tool(description="Mark a mail read/unread, archived/unarchived, or starred/unstarred.")

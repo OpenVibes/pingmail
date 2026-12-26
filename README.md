@@ -110,9 +110,10 @@ Then open `http://127.0.0.1:8771/app/` and sign in with `demo@example.com` / `de
 | `SMARTMAIL_AI` | `on` | `on` or `off` for local Ollama triage and daily digest |
 | `SMARTMAIL_OLLAMA` | `http://127.0.0.1:11434` | Ollama base URL |
 | `SMARTMAIL_MODEL` | `qwen2.5:3b` | Ollama model name |
-| `SMARTMAIL_TZ` | `UTC` | Timezone for quiet hours and the daily digest |
+| `SMARTMAIL_TZ` | `UTC` | Timezone for quiet hours, the daily digest and words such as `today` |
 | `SMARTMAIL_MAX_ATTACHMENT_MB` | `10` | Per-attachment size limit in MB (1–500) |
 | `SMARTMAIL_TRASH_DAYS` | `30` | Days before trashed mail is permanently purged |
+| `NOTIFY_URL`, `NOTIFY_KEY` | empty | Where alerts about changes go, and the key for it; empty = off |
 
 ## Admin commands
 
@@ -187,6 +188,12 @@ curl -fsS -X POST -H "Authorization: Bearer smk_..." \
   -H "Content-Type: application/json" -d '{"note":"12 GB uploaded"}' \
   "http://100.64.0.1:8770/api/v1/watchers/1/ping"
 ```
+
+## What happened, and alerts
+
+Every list and search takes a time range, in the API and over MCP: `from`, `to` (a date, a time, or words such as `yesterday` and `last 7 days`) and `by=created|updated`. `changes` (`GET /api/v1/changes`, for `full` and `read` keys) tells what was sent, answered, changed or deleted in that range, and by whom. A mail that was removed for good stays there for 30 days as "A mail", without its subject. The rules are in [docs/CHANGES.md](docs/CHANGES.md).
+
+With `NOTIFY_URL` and `NOTIFY_KEY` set, Ping Mail posts an alert for changes in the owner's inbox to that address (`POST /api/v1/alerts`); without them it sends nothing. `smartmail.mail.replied` needs an agent when you answered an agent's mail. All others are for information: `mail.created`, `.updated`, `.deleted`, `.restored`, `watcher.created`, `.updated`, `.deleted`, `mailbox.created`, `.updated`, `.deleted`, `sender.updated` and `settings.updated`. Reading a mail, heartbeats and emptying the trash send none, and neither does anything about mails that Pingdesk sent.
 
 ## How it works
 

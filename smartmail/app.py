@@ -19,6 +19,7 @@ from starlette.routing import Mount, Route
 
 from . import __version__
 from .ai import AILane
+from .alerts import Notifier
 from .auth import Auth
 from .bus import Bus, Waiters
 from .config import Settings
@@ -30,6 +31,7 @@ from .routes_mailboxes import router as mailboxes_router
 from .routes_mails import router as mails_router
 from .routes_watchers import router as watchers_router
 from .store import Store
+from .timewords import BadTime
 from .watchers import Fetcher, Watchers
 
 WEB = Path(__file__).parent / "web"
@@ -76,6 +78,7 @@ def create_app(
     db = DB(settings.data / "smartmail.sqlite")
     bus = Bus()
     waiters = Waiters()
+    notifier = Notifier("smartmail", db.path, settings.notify_url, settings.notify_key, settings.tz)
     store = Store(
         db,
         settings.data,
@@ -85,6 +88,7 @@ def create_app(
         max_attachment_mb=settings.max_attachment_mb,
         trash_days=settings.trash_days,
         clock=clock,
+        notifier=notifier,
     )
     watchers = Watchers(db, store, demo=settings.demo, fetcher=fetcher, clock=clock)
     ai = AILane(
@@ -105,6 +109,7 @@ def create_app(
         bus.bind(loop)
         waiters.bind(loop)
         ai.bind(loop)
+        notifier.start()
 
         async def housekeeping() -> None:
             last_wake = store.now()
@@ -145,6 +150,7 @@ def create_app(
         for t in tasks:
             with suppress(asyncio.CancelledError):
                 await t
+        await anyio.to_thread.run_sync(notifier.stop)
         await watchers.aclose()
         await ai.aclose()
 
@@ -179,6 +185,10 @@ def create_app(
     @app.exception_handler(SmartMailError)
     async def _err(_: Request, e: SmartMailError) -> JSONResponse:
         return JSONResponse({"detail": e.detail}, status_code=e.status)
+
+    @app.exception_handler(BadTime)
+    async def _bad_time(_: Request, e: BadTime) -> JSONResponse:
+        return JSONResponse({"detail": str(e)}, status_code=400)
 
     @app.exception_handler(RequestValidationError)
     async def _invalid(_: Request, e: RequestValidationError) -> JSONResponse:

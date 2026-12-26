@@ -315,6 +315,22 @@ Settled by the 0.3.0 build (where the text above left it open):
   counts unread, untrashed agent mails. `view=mailbox` includes archived mails, never trashed ones.
 - A `send` key may download attachments (`GET /attachments/{id}`) of mails it sent and of its mailboxes' threads.
 
+## Times and changes (0.3.1, additive)
+
+[docs/CHANGES.md](docs/CHANGES.md) has the rules all our apps share. In Ping Mail:
+
+- `/mails`, `/senders`, `/watchers`, `/mailboxes` take `from`, `to`, `by`; `/activity` takes `from` and `to`; MCP `list_mail` and
+  `list_watchers` take all three. A mail's `updated_at` moves when it comes again with new text, as before, not when it is read or moved.
+- New fields: `updated_at` on watchers and mailboxes, `created_at` and `updated_at` on senders, `deleted_at` (the same as `trashed_at`) on
+  mails in the trash.
+- `GET /changes` and MCP `changes` for sessions, `full` and `read` keys. Kinds: `smartmail.mail.created|updated|replied|deleted|restored|purged`,
+  `.watcher.created|updated|deleted|pinged`, `.mailbox.created|updated|deleted`, `.sender.updated`, `.settings.updated`. A line about several
+  mails has their ids in `mails`. The text of an answer isn't in it: `read_mail` has it.
+- `purged` stays 30 days. Every line about a mail that is gone says "A mail" and nothing of its content. `GET /activity` is as it was.
+- The log keeps 2,000 lines per account, and everything from the last 30 days.
+- Alerts are only about the owner's account. No alert for a mail with `source.app` = `pingdesk` or a `dedupe` starting with `pingdesk:`,
+  nor for any mail in its thread, so the two can't answer each other in circles.
+
 ## Agent channels (Android 0.4.0; no server change)
 
 Notifications keep working the way they do today (the same way as Idlebeat): a WorkManager check of the feed every

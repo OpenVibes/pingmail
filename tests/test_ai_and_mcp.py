@@ -222,7 +222,7 @@ def test_mcp_tools_scopes_and_activity(tmp_path: Path, clock: Clock) -> None:
         assert list_mcp_tools(raw_full) == {
             "send_mail", "ask", "get_replies", "ping_watcher", "whoami", "open_mailbox", "check_mailbox",
             "list_mail", "read_mail", "list_watchers",
-            "mark_mail", "add_watcher", "remove_watcher",
+            "mark_mail", "add_watcher", "remove_watcher", "changes",
         }
 
 

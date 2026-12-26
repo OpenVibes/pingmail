@@ -23,7 +23,9 @@ class Settings:
     ai: bool = True
     ollama: str = "http://127.0.0.1:11434"
     model: str = "qwen2.5:3b"
-    tz: str = "UTC"                         # quiet hours and digest time
+    tz: str = "UTC"                         # quiet hours, digest time, and what `today` means
+    notify_url: str = ""                    # alerts to Pingdesk; off unless both are set
+    notify_key: str = ""
     max_attachment_mb: int = 10
     trash_days: int = 30
     session_days: int = 30
@@ -43,6 +45,8 @@ class Settings:
             ollama=(e("SMARTMAIL_OLLAMA") or "http://127.0.0.1:11434").rstrip("/"),
             model=e("SMARTMAIL_MODEL") or "qwen2.5:3b",
             tz=e("SMARTMAIL_TZ") or "UTC",
+            notify_url=(e("NOTIFY_URL") or "").strip(),
+            notify_key=(e("NOTIFY_KEY") or "").strip(),
             max_attachment_mb=_int(e("SMARTMAIL_MAX_ATTACHMENT_MB"), 10, 1, 500),
             trash_days=_int(e("SMARTMAIL_TRASH_DAYS"), 30, 1, 3650),
             session_days=_int(e("SMARTMAIL_SESSION_DAYS"), 30, 1, 365),

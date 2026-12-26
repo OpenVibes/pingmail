@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .db import Conflict, Forbidden, Invalid, NotFound, iso
+from .db import Conflict, Forbidden, Invalid, NotFound, iso, together
 from .deps import Actor
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
@@ -45,12 +45,13 @@ class Mailboxes:
         return {
             "id": b["id"], "name": name, "display": b["display"] or display_default(name),
             "description": b["description"], "key_id": b["reader"], "key_name": b["key_name"] if b["reader"] else None,
-            "created_at": iso(b["created_at"]), "last_mail_at": iso(stats.get("last_at")),
+            "created_at": iso(b["created_at"]), "updated_at": iso(b["updated_at"] or b["created_at"]), "last_mail_at": iso(stats.get("last_at")),
             "unread": int(stats.get("unread") or 0), "threads": int(stats.get("threads") or 0),
         }
 
-    def list(self, uid: int, actor: Actor) -> list[dict[str, Any]]:
-        rows = self.db.q(ROWS + " ORDER BY b.name", (uid,))
+    def list(self, uid: int, actor: Actor, start: str | None = None, end: str | None = None, by: str = "") -> list[dict[str, Any]]:
+        more, args = self.store.within(start, end, by, "b.created_at", "COALESCE(b.updated_at, b.created_at)")
+        rows = self.db.q(f"{ROWS}{more} ORDER BY b.name", (uid, *args))
         if actor.scope == "send":
             rows = [b for b in rows if b["reader"] == actor.key_id]
         return [self.out(b) for b in rows]
@@ -134,6 +135,7 @@ class Mailboxes:
 
     # ------------------------------------------------------------------ changes
 
+    @together
     def put(self, uid: int, name: str, data: dict[str, Any], actor: Actor) -> tuple[dict[str, Any], bool]:
         """Creates or updates a mailbox. Returns (mailbox, created)."""
         if not NAME.match(name or ""):
@@ -158,25 +160,29 @@ class Mailboxes:
                 raise NotFound("No such key.")
             sets["key_id"] = kid
         if b is None:
-            self.db.x("INSERT INTO mailboxes(user_id, name, display, description, key_id, created_at) VALUES(?,?,?,?,?,?)",
-                      (uid, name, sets.get("display") or display_default(name), sets.get("description", ""),
-                       sets.get("key_id"), self.store.now()))
-            self.store.log(uid, actor, "mailbox.create", None, f"Made mailbox {name}")
+            bid = self.db.x("INSERT INTO mailboxes(user_id, name, display, description, key_id, created_at) VALUES(?,?,?,?,?,?)",
+                            (uid, name, sets.get("display") or display_default(name), sets.get("description", ""),
+                             sets.get("key_id"), self.store.now())).lastrowid
+            self.store.log(uid, actor, "mailbox.create", None, f"Made mailbox {name}", obj=f"mailbox:{bid}", title=name)
         else:
             old = {"display": b["display"], "description": b["description"], "key_id": b["reader"]}
             sets = {k: v for k, v in sets.items() if old[k] != v}
             if sets:
-                self.db.x(f"UPDATE mailboxes SET {', '.join(k + '=?' for k in sets)} WHERE id = ?", (*sets.values(), b["id"]))
-                self.store.log(uid, actor, "mailbox.update", None, f"Changed mailbox {name}: {', '.join(sets)}")
+                self.db.x(f"UPDATE mailboxes SET {', '.join(k + '=?' for k in sets)}, updated_at=? WHERE id = ?",
+                          (*sets.values(), self.store.now(), b["id"]))
+                self.store.log(uid, actor, "mailbox.update", None, f"Changed mailbox {name}: {', '.join(sets)}",
+                               obj=f"mailbox:{b['id']}", title=name, note=f"Changed {', '.join(sets)}".replace("key_id", "its reader"))
         self.store.push_counts(uid)
         return self.get(uid, name), b is None
 
+    @together
     def delete(self, uid: int, name: str, actor: Actor) -> None:
         b = self.row(uid, name)
         self.db.x("DELETE FROM mailboxes WHERE id = ?", (b["id"],))
-        self.store.log(uid, actor, "mailbox.delete", None, f"Deleted mailbox {name}")
+        self.store.log(uid, actor, "mailbox.delete", None, f"Deleted mailbox {name}", obj=f"mailbox:{b['id']}", title=name)
         self.store.push_counts(uid)
 
+    @together
     def write(self, uid: int, name: str, data: dict[str, Any], actor: Actor, at: float | None = None) -> dict[str, Any]:
         """A mail from you to a mailbox: a new thread of it, or (with thread_id) one of its threads. Never notifies."""
         s = self.store
@@ -207,10 +213,9 @@ class Mailboxes:
                  name, n, n, n)).lastrowid
             for fname, ftype, fdata in files:
                 s._store_file(uid, mid, fname, ftype, fdata)
-        s.log(uid, actor, "mail.to_mailbox", mid, f"To {name}: {subject}")
+        s.log(uid, actor, "mail.to_mailbox", mid, f"To {name}: {subject}", title=subject, note=f"To {name}")
         s.changed(uid, [mid])
-        if s.waiters:
-            s.waiters.poke(uid)
+        s.poke(uid)
         return s.get(uid, mid)
 
     def inbox(self, uid: int, name: str, after: int) -> list[dict[str, Any]]:

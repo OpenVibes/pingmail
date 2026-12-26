@@ -16,7 +16,7 @@ from typing import Any, Awaitable, Callable
 import anyio
 import httpx
 
-from .db import DB, Invalid, NotFound, iso, jdump, jload
+from .db import DB, Invalid, NotFound, iso, jdump, jload, together
 from .deps import Actor
 from .store import Store, clean_labels, clean_priority
 
@@ -291,6 +291,7 @@ class Watchers:
             "next_run_at": iso(w["next_run_at"]),
             "found": w["found"],
             "created_at": iso(w["created_at"]),
+            "updated_at": iso(w["updated_at"] or w["created_at"]),
         }
 
     def row(self, uid: int, wid: int) -> dict[str, Any]:
@@ -299,9 +300,11 @@ class Watchers:
             raise NotFound("No such watcher.")
         return w
 
-    def list(self, uid: int) -> list[dict[str, Any]]:
-        return [self.out(w) for w in self.db.q("SELECT * FROM watchers WHERE user_id=? ORDER BY id", (uid,))]
+    def list(self, uid: int, start: str | None = None, end: str | None = None, by: str = "") -> list[dict[str, Any]]:
+        more, args = self.store.within(start, end, by, updated="COALESCE(updated_at, created_at)")
+        return [self.out(w) for w in self.db.q(f"SELECT * FROM watchers WHERE user_id=?{more} ORDER BY id", (uid, *args))]
 
+    @together
     def create(self, uid: int, data: dict[str, Any], actor: Actor) -> dict[str, Any]:
         name = " ".join(str(data.get("name") or "").split())[:100]
         if not name:
@@ -326,9 +329,11 @@ class Watchers:
             "next_run_at, state, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (uid, name, kind, jdump(config), interval_s, priority, jdump(labels), enabled, next_run, jdump(state), t),
         ).lastrowid
-        self.store.log(uid, actor, "watcher_add", None, f"Added watcher {name} ({kind})")
+        self.store.log(uid, actor, "watcher_add", None, f"Added watcher {name} ({kind})", obj=f"watcher:{wid}",
+                       title=name, note=f"Watches by {kind}")
         return self.out(self.row(uid, wid))
 
+    @together
     def update(self, uid: int, wid: int, data: dict[str, Any], actor: Actor) -> dict[str, Any]:
         w = self.row(uid, wid)
         kind = str(data.get("kind") or w["kind"]).strip().lower()
@@ -362,15 +367,20 @@ class Watchers:
             elif not sets["enabled"]:
                 sets["next_run_at"] = None
         if sets:
+            did = "Changed " + ", ".join(k for k in sets if k != "next_run_at")
+            sets["updated_at"] = self.now()
             self.db.x(f"UPDATE watchers SET {', '.join(k + '=?' for k in sets)} WHERE id=?", (*sets.values(), wid))
-            self.store.log(uid, actor, "watcher_edit", None, f"Updated watcher {sets.get('name', w['name'])}")
+            name = sets.get("name", w["name"])
+            self.store.log(uid, actor, "watcher_edit", None, f"Updated watcher {name}", obj=f"watcher:{wid}", title=name, note=did)
         return self.out(self.row(uid, wid))
 
+    @together
     def delete(self, uid: int, wid: int, actor: Actor) -> None:
         w = self.row(uid, wid)
         self.db.x("DELETE FROM watchers WHERE id=? AND user_id=?", (wid, uid))
-        self.store.log(uid, actor, "watcher_del", None, f"Removed watcher {w['name']}")
+        self.store.log(uid, actor, "watcher_del", None, f"Removed watcher {w['name']}", obj=f"watcher:{wid}", title=w["name"])
 
+    @together
     def ping(self, uid: int, wid: int, note: str, actor: Actor) -> dict[str, Any]:
         w = self.row(uid, wid)
         if w["kind"] != "heartbeat":
@@ -403,7 +413,8 @@ class Watchers:
             "found=?, fails=0, state=? WHERE id=?",
             (t, note, next_run, found, jdump(state), wid),
         )
-        self.store.log(uid, actor, "ping", None, f"Pinged {w['name']}" + (f": {note}" if note else ""))
+        self.store.log(uid, actor, "ping", None, f"Pinged {w['name']}" + (f": {note}" if note else ""),
+                       obj=f"watcher:{wid}", title=w["name"], note=note)
         return self.out(self.row(uid, wid))
 
     # ------------------------------------------------------------------ execution

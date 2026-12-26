@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from .deps import need_full, need_read, need_send
+from .routes_mails import From
 
 router = APIRouter(prefix="/api/v1")
 
@@ -41,9 +42,9 @@ def _watchers(request: Request):  # type: ignore[no-untyped-def]
 
 
 @router.get("/watchers")
-def list_watchers(request: Request) -> dict[str, Any]:
+def list_watchers(request: Request, start: From = None, to: str | None = None, by: str = "") -> dict[str, Any]:
     c = need_read(request)
-    return {"watchers": _watchers(request).list(c.uid)}
+    return {"watchers": _watchers(request).list(c.uid, start, to, by)}
 
 
 @router.post("/watchers")

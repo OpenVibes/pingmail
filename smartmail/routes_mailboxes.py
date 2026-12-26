@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .deps import current, need_full, need_send
-from .routes_mails import _opt_int
+from .routes_mails import From, _opt_int
 from .store import Store
 
 router = APIRouter(prefix="/api/v1")
@@ -35,9 +35,9 @@ class MailboxMailIn(BaseModel):
 
 
 @router.get("/mailboxes")
-def list_mailboxes(request: Request) -> dict[str, Any]:
+def list_mailboxes(request: Request, start: From = None, to: str | None = None, by: str = "") -> dict[str, Any]:
     c = current(request)
-    return {"mailboxes": _store(request).boxes.list(c.uid, c.actor)}
+    return {"mailboxes": _store(request).boxes.list(c.uid, c.actor, start, to, by)}
 
 
 @router.put("/mailboxes/{name}")

@@ -8,7 +8,10 @@ import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from functools import wraps
+from typing import Any, Callable, Iterator
+
+from .alerts import init_outbox
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_version(version INTEGER NOT NULL);
@@ -170,6 +173,17 @@ CREATE INDEX IF NOT EXISTS threads_mailbox ON threads(user_id, mailbox);
 UPDATE threads SET key_id = (SELECT m.key_id FROM mails m WHERE m.thread_id = threads.id ORDER BY m.id LIMIT 1);
 """
 
+# Columns that came with 0.3.1: (table, column, type). They may be null, so an older version can still open the file.
+ADDED = [
+    ("senders", "created_at", "REAL"), ("senders", "updated_at", "REAL"),
+    ("watchers", "updated_at", "REAL"), ("mailboxes", "updated_at", "REAL"),
+    ("activity", "actor_type", "TEXT"),           # me | agent | app
+    ("activity", "object", "TEXT"),               # such as watcher:4; for one mail, mail_id says it
+    ("activity", "title", "TEXT"), ("activity", "note", "TEXT"),    # for `changes`: the title then, one short sentence
+    ("activity", "mails", "TEXT"),                # the ids, when one line is about several mails
+    ("activity", "quiet", "INTEGER"),             # 1: only `changes` shows it, GET /activity stays as it was
+]
+
 
 class SmartMailError(Exception):
     status = 400
@@ -246,6 +260,7 @@ class DB:
         c = sqlite3.connect(self.path, timeout=30)
         c.execute("PRAGMA journal_mode=WAL")
         c.executescript(SCHEMA)
+        init_outbox(c)
         if c.execute("SELECT version FROM schema_version").fetchone() is None:
             c.execute("INSERT INTO schema_version(version) VALUES(1)")
         c.commit()
@@ -256,6 +271,9 @@ class DB:
                 if stmt.strip():
                     c.execute(stmt)
             c.execute("UPDATE schema_version SET version=2")
+        for table, column, kind in ADDED:
+            if column not in {r[1] for r in c.execute(f"PRAGMA table_info({table})")}:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
         c.execute("COMMIT")
         c.close()
 
@@ -267,8 +285,15 @@ class DB:
             c.execute("PRAGMA foreign_keys=ON")
             c.execute("PRAGMA synchronous=NORMAL")
             c.execute("PRAGMA busy_timeout=30000")
-            self._local.c = c
+            self._local.c, self._local.after = c, []
         return c
+
+    def after(self, fn: Callable[[], Any]) -> None:
+        """Run `fn` once the open transaction is saved (never, if it fails); at once when there is none."""
+        if self.conn().in_transaction:
+            self._local.after.append(fn)
+        else:
+            fn()
 
     def q(self, sql: str, args: tuple | list | dict = ()) -> list[dict[str, Any]]:
         return [dict(r) for r in self.conn().execute(sql, args).fetchall()]
@@ -295,5 +320,18 @@ class DB:
             yield c
             c.execute("COMMIT")
         except BaseException:
+            self._local.after = []
             c.execute("ROLLBACK")
             raise
+        done, self._local.after = self._local.after, []
+        for fn in done:
+            fn()
+
+
+def together(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """The change, its line in the log and its alert are saved in one transaction, or none of them."""
+    @wraps(fn)
+    def run(self: Any, *a: Any, **kw: Any) -> Any:
+        with self.db.tx():
+            return fn(self, *a, **kw)
+    return run

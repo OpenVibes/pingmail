@@ -14,7 +14,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import notify as nt
-from .db import DB, Forbidden, Invalid, NotFound, TooLarge, iso, jdump, jload, parse_iso
+from . import timewords
+from .alerts import Notifier
+from .changes import KEPT_DAYS, Changes, actor_type, describe, fetch
+from .changes import EVENTS as CHANGE_EVENTS
+from .db import DB, Forbidden, Invalid, NotFound, TooLarge, iso, jdump, jload, parse_iso, together
 from .deps import Actor
 from .mailboxes import Mailboxes
 
@@ -28,6 +32,9 @@ MAX_FILES = 10
 FEED_KEEP = 500
 SAFE_TYPES = {"image/png": b"\x89PNG", "image/jpeg": b"\xff\xd8\xff", "image/gif": b"GIF8", "image/webp": b"RIFF",
               "application/pdf": b"%PDF", "text/plain": b""}
+SENDERS = ("SELECT * FROM (SELECT s.*, COALESCE(s.created_at, (SELECT MIN(m.created_at) FROM mails m WHERE m.sender_id=s.id)) "
+           "AS made, NULLIF(MAX(COALESCE(s.updated_at, 0), COALESCE(s.last_at, 0)), 0) AS touched FROM senders s) ")
+UNHEARD = ("read", "unread", "ping", "deleted", "purged")      # never an alert: reading, heartbeats, emptying the trash
 MIME = re.compile(r"^[a-z0-9][a-z0-9.+-]*/[a-z0-9][a-z0-9.+-]*$")
 
 
@@ -136,13 +143,17 @@ def clean_priority(v: Any, allow_auto: bool = True) -> str:
 
 class Store:
     def __init__(self, db: DB, data_dir: Path, *, bus: Any = None, waiters: Any = None, tz: str = "UTC",
-                 max_attachment_mb: int = 10, trash_days: int = 30, clock: Callable[[], float] = time.time):
+                 max_attachment_mb: int = 10, trash_days: int = 30, clock: Callable[[], float] = time.time,
+                 notifier: Notifier | None = None):
         self.db, self.bus, self.waiters, self.tz = db, bus, waiters, tz
         self.files = Path(data_dir) / "files"
         self.files.mkdir(parents=True, exist_ok=True)
         self.max_file = max_attachment_mb * 1024 * 1024
         self.trash_days = trash_days
         self.clock = clock
+        self.zone = nt.zone(tz)
+        self.notifier = notifier or Notifier("smartmail", db.path)
+        self.changes = Changes(db, tz, clock)
         self.on_new_mail: Callable[[int], None] | None = None   # set by the AI lane
         self.boxes = Mailboxes(self)
 
@@ -154,12 +165,14 @@ class Store:
     def settings(self, uid: int) -> dict[str, Any]:
         return nt.merged(jload(self.db.val("SELECT data FROM settings WHERE user_id=?", (uid,)), {}))
 
+    @together
     def patch_settings(self, uid: int, patch: dict[str, Any], actor: Actor | None = None) -> dict[str, Any]:
         new = nt.validate_patch(self.settings(uid), patch)
         self.db.x("INSERT INTO settings(user_id, data) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data",
                   (uid, jdump(new)))
         if actor:
-            self.log(uid, actor, "settings", None, "Changed notification settings")
+            self.log(uid, actor, "settings", None, "Changed notification settings", title="Settings",
+                     note=f"Changed {', '.join(patch)}" if patch else "")
         return new
 
     def meta(self, uid: int) -> dict[str, Any]:
@@ -175,20 +188,29 @@ class Store:
     @staticmethod
     def sender_out(s: dict[str, Any]) -> dict[str, Any]:
         return {"id": s["id"], "name": s["name"], "kind": s["kind"], "emoji": s["emoji"], "muted": bool(s["muted"]),
-                "notify": s["notify"], "last_at": iso(s["last_at"]), "count": s["count"]}
+                "notify": s["notify"], "last_at": iso(s["last_at"]), "count": s["count"],
+                "created_at": iso(s["made"]), "updated_at": iso(s["touched"])}
 
     def _sender(self, uid: int, name: str, kind: str) -> dict[str, Any]:
         s = self.db.one("SELECT * FROM senders WHERE user_id=? AND name=?", (uid, name))
         if s:
             return s
-        self.db.x("INSERT INTO senders(user_id, name, kind, notify) VALUES(?,?,?,?)",
-                  (uid, name, kind, self.settings(uid)["default_notify"]))
+        self.db.x("INSERT INTO senders(user_id, name, kind, notify, created_at) VALUES(?,?,?,?,?)",
+                  (uid, name, kind, self.settings(uid)["default_notify"], self.now()))
         return self.db.one("SELECT * FROM senders WHERE user_id=? AND name=?", (uid, name))  # type: ignore[return-value]
 
-    def senders(self, uid: int) -> list[dict[str, Any]]:
-        return [self.sender_out(s) for s in
-                self.db.q("SELECT * FROM senders WHERE user_id=? ORDER BY last_at DESC, id DESC", (uid,))]
+    def within(self, start: str | None, end: str | None, by: str | None, created: str = "created_at",
+               updated: str = "updated_at") -> tuple[str, list[float]]:
+        """A time range as ` AND …` for a query that has its WHERE already."""
+        where, args = timewords.within(start, end, by, self.zone, created, updated, self.now())
+        return "".join(f" AND {w}" for w in where), args
 
+    def senders(self, uid: int, start: str | None = None, end: str | None = None, by: str = "") -> list[dict[str, Any]]:
+        more, args = self.within(start, end, by, "made", "touched")
+        return [self.sender_out(s) for s in
+                self.db.q(f"{SENDERS} WHERE user_id=?{more} ORDER BY last_at DESC, id DESC", (uid, *args))]
+
+    @together
     def patch_sender(self, uid: int, sid: int, data: dict[str, Any], actor: Actor) -> dict[str, Any]:
         s = self.db.one("SELECT * FROM senders WHERE id=? AND user_id=?", (sid, uid))
         if not s:
@@ -206,9 +228,11 @@ class Store:
                 raise Invalid("Use a single emoji.")
             sets["emoji"] = e
         if sets:
+            did = f"Changed {', '.join(sets)}"
+            sets["updated_at"] = self.now()
             self.db.x(f"UPDATE senders SET {', '.join(k + '=?' for k in sets)} WHERE id=?", (*sets.values(), sid))
-            self.log(uid, actor, "sender", None, f"Changed sender {s['name']}")
-        return self.sender_out(self.db.one("SELECT * FROM senders WHERE id=?", (sid,)))  # type: ignore[arg-type]
+            self.log(uid, actor, "sender", None, f"Changed sender {s['name']}", obj=f"sender:{sid}", title=s["name"], note=did)
+        return self.sender_out(self.db.one(f"{SENDERS} WHERE id=?", (sid,)))  # type: ignore[arg-type]
 
     # ------------------------------------------------------------------ output
 
@@ -244,6 +268,8 @@ class Store:
         mail["to_mailbox"] = m["to_mailbox"]
         mail["mailbox"] = (m["thread_mailbox"] if "thread_mailbox" in m
                            else self.db.val("SELECT mailbox FROM threads WHERE id=?", (m["thread_id"],)))
+        if m["trashed_at"] is not None:
+            mail["deleted_at"] = mail["trashed_at"]
         if "thread_count" in m:
             mail["thread_count"] = m["thread_count"]
         return mail
@@ -280,9 +306,9 @@ class Store:
         self.db.x("DELETE FROM feed WHERE user_id=? AND seq <= (SELECT seq FROM feed WHERE user_id=? "
                   "ORDER BY seq DESC LIMIT 1 OFFSET ?)", (uid, uid, FEED_KEEP))
         if self.bus:
-            self.bus.publish(uid, typ, payload)
+            self.db.after(lambda: self.bus.publish(uid, typ, payload))
             if counts:
-                self.bus.publish(uid, "counts", self.counts(uid))
+                self.push_counts(uid)
 
     def changed(self, uid: int, ids: list[int]) -> None:
         if ids:
@@ -290,7 +316,12 @@ class Store:
 
     def push_counts(self, uid: int) -> None:
         if self.bus:
-            self.bus.publish(uid, "counts", self.counts(uid))
+            self.db.after(lambda: self.bus.publish(uid, "counts", self.counts(uid)))
+
+    def poke(self, uid: int) -> None:
+        """Wake whoever waits for an answer, once it is saved."""
+        if self.waiters:
+            self.db.after(lambda: self.waiters.poke(uid))
 
     def feed(self, uid: int, since: int = 0) -> dict[str, Any]:
         top = self.db.val("SELECT MAX(seq) FROM feed WHERE user_id=?", (uid,), 0)
@@ -300,12 +331,47 @@ class Store:
         return {"seq": top, "events": [{"seq": r["seq"], "at": iso(r["at"]), "type": r["type"], **jload(r["data"], {})}
                                        for r in rows]}
 
-    def log(self, uid: int, actor: Actor, action: str, mail_id: int | None, summary: str) -> None:
-        self.db.x("INSERT INTO activity(user_id, at, who, via, action, mail_id, summary) VALUES(?,?,?,?,?,?,?)",
-                  (uid, self.now(), actor.who[:80], actor.via, action, mail_id, summary[:300]))
+    @together
+    def log(self, uid: int, actor: Actor, action: str, mail_id: int | None, summary: str, *, obj: str = "",
+            title: str = "", note: str = "", mails: list[int] | None = None, quiet: bool = False) -> None:
+        """Every change passes here. `summary` is the sentence of GET /activity; `obj`, `title` and `note` are for
+        `changes`; `quiet` lines are only for `changes`."""
+        row = {"user_id": uid, "at": self.now(), "who": actor.who[:80], "via": actor.via, "action": action,
+               "mail_id": mail_id, "summary": summary[:300], "actor_type": actor_type(actor), "object": obj or None,
+               "title": title[:200] or None, "note": note[:200] or None, "mails": jdump(mails) if mails else None,
+               "quiet": 1 if quiet else None}
+        self.db.x(f"INSERT INTO activity({', '.join(row)}) VALUES({', '.join('?' * len(row))})", tuple(row.values()))
+        if self.notifier.enabled and action not in UNHEARD and note not in ("Read", "Unread"):
+            self._alert(uid, row)
 
-    def activity(self, uid: int, limit: int = 50) -> list[dict[str, Any]]:
-        rows = self.db.q("SELECT * FROM activity WHERE user_id=? ORDER BY id DESC LIMIT ?", (uid, max(1, min(500, limit))))
+    def _alert(self, uid: int, row: dict[str, Any]) -> None:
+        """Tell Pingdesk, about the owner's inbox only, and never about mails that Pingdesk sent or their threads."""
+        if self.db.val("SELECT role FROM users WHERE id=?", (uid,)) != "owner":
+            return
+        ids = jload(row["mails"], []) or ([row["mail_id"]] if row["mail_id"] else [])
+        if ids and self._from_pingdesk(ids):
+            return
+        mail = self.db.one("SELECT id, sender_name, from_kind FROM mails WHERE id=?", (row["mail_id"],)) if row["mail_id"] else None
+        obj, title, note = describe(row, mail)
+        act = row["action"] == "replied" and row["actor_type"] == "me" and bool(mail) and mail["from_kind"] == "agent"
+        kind = row["actor_type"]
+        self.notifier.enqueue(self.db.conn(), kind=f"smartmail.{CHANGE_EVENTS.get(row['action'], row['action'])}", object=obj,
+                              summary=f"{title}: {note}" if note else title,
+                              actor={"type": kind, "name": row["who"], "via": "system" if kind == "app" else row["via"]},
+                              needs="agent" if act else "info", priority="normal" if act else "low", fetch=fetch(obj),
+                              at=timewords.iso(row["at"], self.zone))
+        self.db.after(self.notifier.wake)
+
+    def _from_pingdesk(self, ids: list[int]) -> bool:
+        q = ",".join("?" * len(ids))
+        return bool(self.db.val(
+            f"SELECT 1 FROM mails WHERE thread_id IN (SELECT thread_id FROM mails WHERE id IN ({q})) AND "
+            "(dedupe LIKE 'pingdesk:%' OR lower(json_extract(source, '$.app'))='pingdesk') LIMIT 1", ids))
+
+    def activity(self, uid: int, limit: int = 50, start: str | None = None, end: str | None = None) -> list[dict[str, Any]]:
+        more, args = self.within(start, end, None, "at")
+        rows = self.db.q(f"SELECT * FROM activity WHERE user_id=? AND quiet IS NULL{more} ORDER BY id DESC LIMIT ?",
+                         (uid, *args, max(1, min(500, limit))))
         return [{"id": r["id"], "at": iso(r["at"]), "who": r["who"], "via": r["via"], "action": r["action"],
                  "mail_id": r["mail_id"], "summary": r["summary"]} for r in rows]
 
@@ -356,6 +422,7 @@ class Store:
             raise TooLarge("The body may be at most 200 KB.")
         return subject, body
 
+    @together
     def create_mail(self, uid: int, data: dict[str, Any], actor: Actor, *, at: float | None = None,
                     system: bool = False) -> dict[str, Any]:
         """Returns {mail, deduped, notify}. `data` uses the field names of POST /mails."""
@@ -418,15 +485,19 @@ class Store:
         if not existing and answers:
             self.changed(uid, [answers])
         self.log(uid, actor, "folded" if existing else "sent", mid,
-                 f"{name}: {subject}")
+                 f"{name}: {subject}", title=subject, note=f"Came again from {name}" if existing else f"From {name}")
         if self.on_new_mail and not system and (psrc == "ai" or len(body) > 280):
-            try:
-                self.on_new_mail(mid)
-            except Exception:  # noqa: BLE001 - the model never blocks a send
-                pass
+            self.db.after(lambda: self._ask_model(mid))
         out = {"mail": mail, "deduped": existing is not None, "notify": decision}
         return out
 
+    def _ask_model(self, mid: int) -> None:
+        try:
+            self.on_new_mail(mid)  # type: ignore[misc]
+        except Exception:  # noqa: BLE001 - the model never blocks a send
+            pass
+
+    @together
     def add_attachment(self, uid: int, mid: int, name: str, typ: str, data: bytes, actor: Actor,
                        only_key: int | None = None) -> dict[str, Any]:
         m = self.row(uid, mid)
@@ -438,6 +509,7 @@ class Store:
             raise Invalid(f"At most {MAX_FILES} attachments per mail.")
         name = safe_name(name)
         self._store_file(uid, mid, name, clean_type(typ, name), data)
+        self.log(uid, actor, "file", mid, "Added a file", title=m["subject"], note="Added a file", quiet=True)
         self.changed(uid, [mid])
         return self.get(uid, mid)
 
@@ -476,7 +548,8 @@ class Store:
         return " ".join('"' + w.replace('"', "") + '"*' for w in words[:12])
 
     def list(self, uid: int, view: str = "inbox", q: str = "", label: str = "", sender: str = "", priority: str = "",
-             unread: int = 0, limit: int = 50, before: int | None = None, mailbox: str = "") -> list[dict[str, Any]]:
+             unread: int = 0, limit: int = 50, before: int | None = None, mailbox: str = "",
+             start: str | None = None, end: str | None = None, by: str = "") -> list[dict[str, Any]]:
         now = self.now()
         where, args = self._view_sql(view or "inbox", now)
         sql = f"SELECT m.* FROM mails m WHERE m.user_id=? AND {where}"
@@ -507,6 +580,8 @@ class Store:
             args.append(clean_priority(priority, allow_auto=False))
         if unread:
             sql += " AND m.read_at IS NULL"
+        more, times = self.within(start, end, by, "m.created_at", "m.updated_at")
+        sql, args = sql + more, args + times
         if before:
             b = self.db.one("SELECT updated_at FROM mails WHERE id=? AND user_id=?", (before, uid))
             if b:
@@ -542,6 +617,7 @@ class Store:
 
     # ------------------------------------------------------------------ changes
 
+    @together
     def patch(self, uid: int, mid: int, data: dict[str, Any], actor: Actor) -> dict[str, Any]:
         m = self.row(uid, mid)
         sets: dict[str, Any] = {}
@@ -567,10 +643,12 @@ class Store:
             did.append("labels")
         if sets:
             self.db.x(f"UPDATE mails SET {', '.join(k + '=?' for k in sets)} WHERE id=?", (*sets.values(), mid))
-            self.log(uid, actor, "changed", mid, f"{', '.join(did).capitalize()}: {m['subject']}")
+            self.log(uid, actor, "changed", mid, f"{', '.join(did).capitalize()}: {m['subject']}",
+                     title=m["subject"], note=", ".join(did).capitalize())
             self.changed(uid, [mid])
         return self.get(uid, mid)
 
+    @together
     def bulk(self, uid: int, ids: list[int], action: str, actor: Actor) -> int:
         if action not in BULK:
             raise Invalid("action must be one of " + ", ".join(BULK) + ".")
@@ -585,22 +663,26 @@ class Store:
         mine = [r["id"] for r in self.db.q(f"SELECT id FROM mails WHERE user_id=? AND id IN ({q})", [uid, *ids])]
         changed = self.db.x(f"UPDATE mails SET {sql} WHERE user_id=? AND id IN ({q})", args).rowcount
         if changed:
-            self.log(uid, actor, action, None, f"{action.capitalize()}: {changed} mail{'s' if changed != 1 else ''}")
+            self.log(uid, actor, action, None, f"{action.capitalize()}: {changed} mail{'s' if changed != 1 else ''}",
+                     title=f"{changed} mail{'s' if changed != 1 else ''}", mails=mine,
+                     note={"trash": "Moved to the trash"}.get(action, action.capitalize()))
             self.changed(uid, mine)
         return changed
 
+    @together
     def trash(self, uid: int, mid: int, actor: Actor) -> None:
         m = self.row(uid, mid)
         if m["trashed_at"] is None:
             self.db.x("UPDATE mails SET trashed_at=? WHERE id=?", (self.now(), mid))
-            self.log(uid, actor, "trashed", mid, m["subject"])
+            self.log(uid, actor, "trashed", mid, m["subject"], title=m["subject"], note="Moved to the trash")
             self.changed(uid, [mid])
 
+    @together
     def restore(self, uid: int, mid: int, actor: Actor) -> dict[str, Any]:
         m = self.row(uid, mid)
         if m["trashed_at"] is not None:
             self.db.x("UPDATE mails SET trashed_at=NULL WHERE id=?", (mid,))
-            self.log(uid, actor, "restored", mid, m["subject"])
+            self.log(uid, actor, "restored", mid, m["subject"], title=m["subject"], note="Taken out of the trash")
             self.changed(uid, [mid])
         return self.get(uid, mid)
 
@@ -614,16 +696,18 @@ class Store:
             self.db.x(f"DELETE FROM attachments WHERE mail_id IN ({q})", ids)
             self.db.x(f"DELETE FROM mails WHERE id IN ({q})", ids)
 
+    @together
     def delete_forever(self, uid: int, mid: int, actor: Actor) -> None:
         m = self.row(uid, mid)
         if m["trashed_at"] is None:
             raise Invalid("Move it to the trash first.")
         self._purge([mid])
-        self.log(uid, actor, "deleted", None, m["subject"])
+        self.log(uid, actor, "deleted", None, m["subject"], obj=f"mail:{mid}")
         self.changed(uid, [mid])
 
     # ------------------------------------------------------------------ replies
 
+    @together
     def reply(self, uid: int, mid: int, text: str | None, choice: str | None, actor: Actor) -> dict[str, Any]:
         m = self.row(uid, mid)
         text = (text or "").strip()
@@ -645,10 +729,10 @@ class Store:
                 (uid, m["thread_id"], "user", user["name"] or user["email"].split("@")[0], subject[:MAX_SUBJECT],
                  text or choice, "normal", "user", mid, choice, n, n, n)).lastrowid
             self.db.x("UPDATE mails SET replied=1, read_at=COALESCE(read_at, ?) WHERE id=?", (n, mid))
-        self.log(uid, actor, "replied", mid, f"{choice or text[:120]} → {m['subject']}")
+        self.log(uid, actor, "replied", mid, f"{choice or text[:120]} → {m['subject']}", title=m["subject"],
+                 note="Answered")
         self.changed(uid, [mid, rid])
-        if self.waiters:
-            self.waiters.poke(uid)
+        self.poke(uid)
         return self.get(uid, rid)
 
     def replies(self, uid: int, mid: int, after: int = 0) -> list[dict[str, Any]]:
@@ -663,12 +747,16 @@ class Store:
 
     # ------------------------------------------------------------------ housekeeping
 
+    @together
     def purge_trash(self) -> int:
-        ids = [r["id"] for r in self.db.q("SELECT id FROM mails WHERE trashed_at IS NOT NULL AND trashed_at < ?",
-                                          (self.now() - self.trash_days * 86400,))]
-        self._purge(ids)
-        return len(ids)
+        rows = self.db.q("SELECT id, user_id FROM mails WHERE trashed_at IS NOT NULL AND trashed_at < ?",
+                         (self.now() - self.trash_days * 86400,))
+        self._purge([r["id"] for r in rows])
+        for r in rows:
+            self.log(r["user_id"], Actor("Ping Mail", "system"), "purged", None, "", obj=f"mail:{r['id']}", quiet=True)
+        return len(rows)
 
+    @together
     def auto_archive(self) -> int:
         """Read low-priority mail older than each account's `auto_archive_low_days` moves to Archive."""
         total = 0
@@ -683,7 +771,8 @@ class Store:
             if ids:
                 q = ",".join("?" * len(ids))
                 self.db.x(f"UPDATE mails SET archived=1 WHERE id IN ({q})", ids)
-                self.log(u["id"], Actor("Ping Mail", "system"), "archive", None, f"Auto-archived {len(ids)} old low-priority mail")
+                self.log(u["id"], Actor("Ping Mail", "system"), "archive", None, f"Auto-archived {len(ids)} old low-priority mail",
+                         title=f"{len(ids)} mail{'s' if len(ids) != 1 else ''}", note="Archived, old and low priority", mails=ids)
                 self.changed(u["id"], ids)
                 total += len(ids)
         return total
@@ -699,6 +788,9 @@ class Store:
         return n
 
     def prune(self) -> None:
+        """The log keeps 2,000 lines per account, and everything from the last 30 days."""
+        old = self.now() - KEPT_DAYS * 86400
+        self.db.x("DELETE FROM activity WHERE quiet=1 AND at<?", (old,))
         for u in self.db.q("SELECT id FROM users"):
-            self.db.x("DELETE FROM activity WHERE user_id=? AND id <= (SELECT id FROM activity WHERE user_id=? "
-                      "ORDER BY id DESC LIMIT 1 OFFSET 2000)", (u["id"], u["id"]))
+            self.db.x("DELETE FROM activity WHERE user_id=? AND at<? AND id <= (SELECT id FROM activity WHERE user_id=? "
+                      "ORDER BY id DESC LIMIT 1 OFFSET 2000)", (u["id"], old, u["id"]))

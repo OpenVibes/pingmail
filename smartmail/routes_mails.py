@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Annotated, Any
 from urllib.parse import parse_qs, quote
 
 import anyio
-from fastapi import APIRouter, File, Request, Response, UploadFile
+from fastapi import APIRouter, File, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
@@ -17,6 +17,8 @@ from .deps import current, need_full, need_read, need_send
 from .store import MAX_BODY, Store, serve_type
 
 router = APIRouter(prefix="/api/v1")
+
+From = Annotated[str | None, Query(alias="from")]        # `from`, `to` and `by`: docs/CHANGES.md
 
 
 def _store(request: Request) -> Store:
@@ -84,12 +86,13 @@ class SenderPatch(BaseModel):
 @router.get("/mails")
 def list_mails(request: Request, view: str = "inbox", q: str = "", label: str = "", sender: str = "",
                priority: str = "", unread: str = "0", limit: str = "50", before: str = "",
-               mailbox: str = "") -> dict[str, Any]:
+               mailbox: str = "", start: From = None, to: str | None = None, by: str = "") -> dict[str, Any]:
     c = need_read(request)
     s = _store(request)
     bef = _opt_int(before, 0) or None
     mails = s.list(c.uid, view=view, q=q, label=label, sender=sender, priority=priority,
-                   unread=1 if _opt_bool(unread) else 0, limit=_opt_int(limit, 50), before=bef, mailbox=mailbox)
+                   unread=1 if _opt_bool(unread) else 0, limit=_opt_int(limit, 50), before=bef, mailbox=mailbox,
+                   start=start, end=to, by=by)
     return {"mails": mails, "counts": s.counts(c.uid)}
 
 
@@ -252,9 +255,9 @@ def labels(request: Request) -> dict[str, Any]:
 
 
 @router.get("/senders")
-def senders(request: Request) -> dict[str, Any]:
+def senders(request: Request, start: From = None, to: str | None = None, by: str = "") -> dict[str, Any]:
     c = need_read(request)
-    return {"senders": _store(request).senders(c.uid)}
+    return {"senders": _store(request).senders(c.uid, start, to, by)}
 
 
 @router.patch("/senders/{sender_id}")
@@ -275,10 +278,18 @@ def patch_settings(body: dict[str, Any], request: Request) -> dict[str, Any]:
     return _store(request).patch_settings(c.uid, body, c.actor)
 
 
-@router.get("/activity")
-def activity(request: Request, limit: str = "50") -> dict[str, Any]:
+@router.get("/changes")
+def changes(request: Request, start: From = None, to: str | None = None, kinds: str | None = None,
+            actor: str | None = None, limit: int = 50, cursor: str | None = None) -> dict[str, Any]:
+    """What was sent, changed or deleted, by whom, newest first. `kinds` are separated by commas."""
     c = need_read(request)
-    return {"activity": _store(request).activity(c.uid, _opt_int(limit, 50))}
+    return _store(request).changes.list(c.uid, start, to, kinds, actor, limit, cursor)
+
+
+@router.get("/activity")
+def activity(request: Request, limit: str = "50", start: From = None, to: str | None = None) -> dict[str, Any]:
+    c = need_read(request)
+    return {"activity": _store(request).activity(c.uid, _opt_int(limit, 50), start, to)}
 
 
 # ------------------------------------------------------------------ live updates
