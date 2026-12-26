@@ -21,7 +21,7 @@ def test_pages_and_api_say_ping_mail(client: TestClient) -> None:
 def test_health_keeps_internal_app_name(client: TestClient) -> None:
     h = client.get("/api/v1/health").json()
     assert h["app"] == "smartmail"
-    assert h["version"] == __version__ == "0.3.1"
+    assert h["version"] == __version__ == "0.4.1"
 
 
 def test_mcp_server_name_and_instructions(app) -> None:

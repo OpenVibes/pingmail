@@ -315,7 +315,7 @@ Settled by the 0.3.0 build (where the text above left it open):
   counts unread, untrashed agent mails. `view=mailbox` includes archived mails, never trashed ones.
 - A `send` key may download attachments (`GET /attachments/{id}`) of mails it sent and of its mailboxes' threads.
 
-## Times and changes (0.3.1, additive)
+## Times and changes (0.4.1, additive)
 
 [docs/CHANGES.md](docs/CHANGES.md) has the rules all our apps share. In Ping Mail:
 

@@ -173,7 +173,7 @@ CREATE INDEX IF NOT EXISTS threads_mailbox ON threads(user_id, mailbox);
 UPDATE threads SET key_id = (SELECT m.key_id FROM mails m WHERE m.thread_id = threads.id ORDER BY m.id LIMIT 1);
 """
 
-# Columns that came with 0.3.1: (table, column, type). They may be null, so an older version can still open the file.
+# Columns that came with 0.4.1: (table, column, type). They may be null, so an older version can still open the file.
 ADDED = [
     ("senders", "created_at", "REAL"), ("senders", "updated_at", "REAL"),
     ("watchers", "updated_at", "REAL"), ("mailboxes", "updated_at", "REAL"),

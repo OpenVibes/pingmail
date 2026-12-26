@@ -23,7 +23,7 @@ EVENTS = {
     "ping": "watcher.pinged", "mailbox.create": "mailbox.created", "mailbox.update": "mailbox.updated",
     "mailbox.delete": "mailbox.deleted", "sender": "sender.updated", "settings": "settings.updated",
 }
-# Log lines from before 0.3.1 have the name inside their sentence.
+# Log lines from before 0.4.1 have the name inside their sentence.
 SENTENCES = {"watcher_add": "Added watcher ", "watcher_edit": "Updated watcher ", "watcher_del": "Removed watcher ",
              "ping": "Pinged ", "mailbox.create": "Made mailbox ", "mailbox.update": "Changed mailbox ",
              "mailbox.delete": "Deleted mailbox ", "sender": "Changed sender "}
